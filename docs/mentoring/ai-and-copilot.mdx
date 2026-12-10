@@ -1,0 +1,64 @@
+---
+title: AI and Copilot
+sidebar_position: 8
+description: How mentors and students should use AI assistants for FRC, the team's rules, and where AI goes wrong.
+---
+
+# AI and Copilot
+
+<p className="lead">AI assistants such as GitHub Copilot, Claude and ChatGPT are now part of how software gets written. Students will use them whatever we say, so we teach them to use AI well: as a tutor and a reviewer, not as a replacement for understanding.</p>
+
+## Team rules
+
+1. **You must be able to explain every line you commit.** If AI wrote it and you can't explain it, it doesn't go in.
+2. **Beginners learn without autocomplete first.** Turn Copilot's inline suggestions off until a student has passed [Block C](/guide/path/c-toolchain). Chat for explanations is fine.
+3. **Verify against the docs.** AI is often confidently wrong about FRC APIs. The official docs win.
+4. **Say when AI helped.** Note it in the PR description. It isn't cheating; it tells the reviewer where to look harder.
+5. **Never paste secrets** (passwords, team keys) into an AI tool.
+6. **Check the game manual's rules on software written before kickoff** each season.
+
+## Where AI goes wrong in FRC
+
+| Problem | Why | What to do |
+|---|---|---|
+| **Old APIs** | Models learned from years of old code: Phoenix 5, old PathPlanner, `RamseteController` | Check the year in the docs. Phoenix 6 uses `TalonFX` with control requests, not `set(ControlMode...)` |
+| **2027 changes** | SystemCore, OpModes and Commands v3 are newer than most models' training data | Give the AI the current docs page, or skip it for 2027-specific code |
+| **REV vs CTRE mix-ups** | Both are common, so answers blend them | Say "CTRE Phoenix 6, Java, WPILib command-based" in every prompt |
+| **Plausible but wrong gains** | AI will invent PID numbers | Tune with SysId and logs, never with a guess from a chatbot |
+| **Code that compiles but is unsafe** | No soft limits, no current limits | Review against the layered limits in [Block F](/guide/path/f-control-swerve) |
+
+## Good ways to use it
+
+<Tabs groupId="who">
+<TabItem value="students" label="Students" default>
+
+- **Explain this:** paste a class from WPILib or a team repo and ask for a line-by-line explanation. Then explain it back without looking.
+- **Quiz me:** "Ask me five questions about command-based scheduling, one at a time, and tell me what I got wrong."
+- **Debug coach:** "Here's my error and code. Don't fix it. Ask me questions that help me find it."
+- **Review my PR:** "What could go wrong with this subsystem? Think about unplugged sensors and brownouts."
+
+</TabItem>
+<TabItem value="mentors" label="Mentors">
+
+- **Plan a session:** "Draft a two-hour session plan on beam-break sensors for beginners using I do, we do, you do."
+- **Write quiz questions** for a gate, then check every answer yourself.
+- **Explain a concept three ways** at different levels, to reach different students.
+- **First-pass code review** before you review it properly.
+- **Translate** a long Chief Delphi thread into a summary, then read the original parts that matter.
+
+</TabItem>
+</Tabs>
+
+## Prompt template for FRC code help
+
+```text
+Context: FRC 2027, WPILib Java command-based, CTRE Phoenix 6 (TalonFX, CANcoder, Pigeon 2), SystemCore controller.
+I'm a student learning, so explain your reasoning and don't just give me the answer.
+Problem: <what I'm trying to do>
+What I tried: <code or steps>
+What happened: <error, log or behaviour>
+```
+
+## Further reading
+
+<Resources ids={['unlabs-ai']} />

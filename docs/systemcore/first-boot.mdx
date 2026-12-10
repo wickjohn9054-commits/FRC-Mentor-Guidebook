@@ -1,0 +1,96 @@
+---
+title: First boot and imaging
+sidebar_position: 3
+description: Bill of materials, software prerequisites, network defaults, the imaging workflow and a first Kraken X60 bench test.
+---
+
+# First boot and imaging
+
+## What you need
+
+| Component | Notes |
+|---|---|
+| SystemCore | With its M.2 cover, which must stay installed |
+| 12 V SLA battery, 120 A main breaker | Legal part numbers are in the game manual |
+| Power distribution | CTRE PDP (has a dedicated SystemCore 12 V connector), PDP 2.0, REV PDH or AndyMark AMPD |
+| Branch breakers | 10, 20, 30 or 40 A depending on load |
+| VH-109 radio | See [Radio](./radio) |
+| Robot Signal Light | Driven directly by the RSL port |
+| Ethernet cable and USB-C cable | USB-C into LINK is for flashing and recovery |
+| Gold-contact connectors, ferrules | 18 AWG power, 22 AWG CAN |
+
+**Software:** the WPILib 2027 installer (VS Code, JDK 25, toolchain), the FIRST Driver Station, 2027 vendor libraries (2026 vendor JSONs don't work with 2027), Phoenix Tuner X, Elastic and AdvantageScope, and the imaging tool (Limelight Hardware Manager on Windows).
+
+## Network defaults (alpha)
+
+| Setting | Value |
+|---|---|
+| Built-in Wi-Fi | SSID `SYSTEMCORE`, controller IP 172.30.0.1 |
+| USB (LINK) | 172.28.0.1 on Windows; 172.29.0.1 on Linux and macOS |
+| Ethernet IP | Shown on the OLED |
+| Web dashboard | `robot.local`, or the IP on the screen |
+
+These were alpha defaults, including a default SSH login. Change default credentials before using a competition network, and check the current imaging page because the shipping image may differ.
+
+## Imaging, step by step
+
+1. Wire power, radio and RSL. Install the M.2 cover.
+2. To flash, connect USB-C from your computer to LINK **before** applying power. SystemCore boots into flash mode.
+3. Flash the latest stable image with the imaging tool (several minutes).
+4. Remove USB, power-cycle normally, and check the OLED shows the IP and team number.
+5. Program the radio, then connect the 2027 Driver Station.
+6. In VS Code, create a WPILib 2027 project with the right team number. Build and deploy.
+7. Check the lights: PWR solid green, MODE solid yellow when disabled, STATUS off.
+
+<Video vimeo="1095423117" title="Systemcore Flash Tutorial (60 s, official)" note="Newer images can also be updated from the web dashboard at robot.local." />
+
+## First test: a Kraken X60 in VoltageOut
+
+`VoltageOut` is the simplest Phoenix 6 control request: you command a voltage and the motor applies it, with no feedback. That makes it ideal for a first test.
+
+**Safety first.** Clamp the motor to the bench with the shaft free and no load. Wear safety glasses. Wire with the battery disconnected and the main breaker off. Start at 1 to 2 V. Someone stands ready to disable.
+
+<Tabs groupId="kraken">
+<TabItem value="a" label="Path A: Tuner X" default>
+
+The proven way to check a motor works, with no SystemCore needed.
+
+1. Connect a CAN adapter (such as a CANivore USB) to a Windows laptop with Phoenix Tuner X.
+2. Switch on the main breaker. The Kraken should appear in Tuner X. If not, check wiring and termination.
+3. Update firmware if asked (Phoenix 6). Don't remove power during an update.
+4. Set a unique CAN ID and a name. Use **Blink** to identify it.
+5. Enable and apply 1 to 2 V. The shaft should spin freely, and the plot shows voltage, velocity and current.
+6. Reverse the voltage to check both directions, return to 0 V and disable.
+
+</TabItem>
+<TabItem value="b" label="Path B: robot code">
+
+The 2027 workflow. Check CTRE's 2027 docs for the exact `CANPort` argument.
+
+```java
+// KrakenTest OpMode (illustrative: check class names for the 2027 release)
+public class KrakenTest extends PeriodicOpMode {
+  private final TalonFX motor = new TalonFX(1 /* CAN ID; add the CANPort per CTRE 2027 docs */);
+  private final VoltageOut request = new VoltageOut(0);
+
+  public KrakenTest(Robot robot) {}
+
+  @Override public void periodic() {
+    motor.setControl(request.withOutput(2.0)); // volts: start low
+  }
+}
+```
+
+Deploy, pick the OpMode on the Driver Station, and enable only when the area is clear. Raise the voltage in steps (2, 4, 6 V) and watch supply current: unloaded, it should stay small.
+
+</TabItem>
+</Tabs>
+
+## Troubleshooting
+
+| Symptom | Likely cause |
+|---|---|
+| Motor not visible in Tuner X | CAN H/L swapped, missing or double terminator, loose ferrule, no power, wrong bus, no CAN adapter selected |
+| Visible but doesn't spin | Not enabled, duplicate CAN ID, wrong firmware year, or 0 V commanded |
+| Current jumps with no load | A mechanical or wiring problem. Stop and inspect |
+| PWR light off | No power or reversed polarity (it's protected, but won't turn on) |

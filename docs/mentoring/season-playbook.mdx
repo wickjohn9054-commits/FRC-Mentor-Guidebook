@@ -1,0 +1,71 @@
+---
+title: Season playbook
+sidebar_position: 6
+description: What mentors do in each phase of the FRC year, from off-season training through competition and review.
+---
+
+# Season playbook
+
+<p className="lead">The FRC year has a rhythm. What a mentor should be doing in May is very different from January. Here's the whole year, and your job in each part of it.</p>
+
+<Video yt="PQ_vle8PI_0" title="The Annual Season: Kickoff to Championship" by="LearnFRC" />
+
+## The year at a glance
+
+| Phase | Roughly | Students are | Mentors are |
+|---|---|---|---|
+| **Off-season** | After the last event, through summer | Taking the FRC course; new students join | Teaching the course, training new mentors, fixing the robot, documenting |
+| **Pre-season** | Autumn to December | In bootcamps and the theme challenge; building practice mechanisms | Running the advanced bootcamp, migrating code to the new season's libraries, running mock matches |
+| **Kickoff** | First Saturday in January | Reading the game manual; strategy | Leading the rules analysis, not the design decision |
+| **Build** | January to the first event | Designing, building, wiring, programming | Coaching, unblocking, guarding safety and the schedule |
+| **Competition** | Events | Driving, scouting, fixing in the pit | Pit safety, inspection support, drive coaching, keeping calm |
+| **Review** | After each event, and the season | Writing what worked and what didn't | Running the retrospective, updating this guide |
+
+## Off-season
+
+- Run the student FRC course. About 30 hours per pathway, built from the modules on the [student course map](/guide/path/student-course-map).
+- Train new mentors on this guidebook. Each one shadows four sessions.
+- Repair and re-wire last season's robot so it's a reliable training platform.
+- Students write up last season's robot: documentation, technical journal, what they'd change.
+
+## Pre-season
+
+- Run the **advanced programming bootcamp** (autos, vision, logging), tentatively in October.
+- Run the **theme challenge**: a 2:30 match with autonomous and teleop on last year's robot.
+- **Port the code to the new season's libraries.** For 2027 that's the SystemCore migration: new imports, OpModes, and removed APIs. See [SystemCore 2027](/guide/systemcore/overview).
+- Install the new WPILib, Driver Station and vendor libraries on every team laptop before kickoff.
+- Agree the repository structure, branching rules and code review habit.
+- Plan the build season calendar backwards from the first event.
+
+## Kickoff week
+
+- Read the manual as a group, section by section. Focus on Sections 7 (Game Rules) and 8 (Robot Construction Rules).
+- Students list scoring actions and estimate points per second for each. Mentors ask "how do you know?"
+- Build a game-piece prototype within the first week.
+- Mentors don't pick the robot design. Students decide; mentors challenge their reasoning.
+
+## Build season: the weekly rhythm
+
+| Day | Software | Electrical |
+|---|---|---|
+| Start of week | Plan tasks on the board; assign owners | Review wiring plan for new mechanisms |
+| Midweek | Subsystems in sim; PR reviews | Wire and label; bench-test each device |
+| End of week | Integration on the robot; drive test; log review | Wiring inspection; battery log |
+
+Mentor jobs during build:
+
+- **Keep a drive-able robot from week 3.** Software needs it to test, and drivers need practice.
+- **Protect the code freeze** before each event. New features after it go on a branch.
+- **Guard rest.** Tired teams make dangerous mistakes.
+
+<Video yt="-P2r0JUlpWU" title="Gantt Charts and Build Schedules" by="LearnFRC" />
+
+## Review
+
+After every event, run a 30-minute retrospective:
+
+1. What went well? (students first)
+2. What went wrong, and what was the root cause?
+3. What one change will we make before the next event?
+
+At season's end, update this guidebook with what you learned.

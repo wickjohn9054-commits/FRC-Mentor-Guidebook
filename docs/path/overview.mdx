@@ -1,0 +1,40 @@
+---
+title: Training path overview
+sidebar_position: 0
+description: Ten blocks, about 120 hours, from orientation to logging. How the blocks fit together and how to move through them.
+---
+
+# The training path
+
+<p className="lead">Ten blocks, in dependency order, about 120 hours over 19 weeks at 6 to 7 hours a week. Each block is content, then practice, then a gate.</p>
+
+| Block | Weeks | Hours | Focus | |
+|---|---|---|---|---|
+| [A](./a-orientation) | 1 | 6 | Orientation: rules, game literacy, community | |
+| [B](./b-electrical) | 2–4 | 18 | Electrical craft and the control system | SystemCore wiring |
+| [C](./c-toolchain) | 5 | 8 | Toolchain: install, Java, Git | 2027 tools |
+| [D](./d-motors-sensors) | 6–7 | 12 | Motors, sensors and current | |
+| [E](./e-command-based) | 8–9 | 14 | Command-based architecture | OpModes, Commands v3 |
+| [F](./f-control-swerve) | 10–11 | 16 | Control theory, tuning, swerve | PID lab |
+| [G](./g-mechanisms) | 12–13 | 12 | Mechanism subsystems | |
+| [H](./h-autonomous) | 14–15 | 12 | Autonomous and PathPlanner | |
+| [I](./i-vision) | 16–17 | 12 | Vision and targeting | PhotonVision + coprocessor |
+| [J](./j-logging-sim) | 18–19+ | 10 | Logging, simulation, integration | |
+
+## Rules of the path
+
+- **Blocks are sequential.** Each one assumes the ones before it. The order matters most in one place: current reading and limits (D) come *before* PID tuning (F). You can't responsibly tune a mechanism hard until you can see what it draws and have bounded it.
+- **Gates aren't optional.** A gate is "can do unaided." If you can't pass it, repeat the practice, not the reading.
+- **Two practice tracks.** Every block has a *hardware* track and a *simulation* track, and either is enough on its own. The tabs on each page remember your choice. Two places have no honest simulation substitute: soldering and crimping (B) and real current behaviour (D).
+- **Run it one level harder.** Do each practice yourself at a harder level than you'll set for students, so you've always done more than you ask.
+- **Weeks are a guide, not a deadline.** If the path runs into build season, the later blocks compress. Decide with the lead mentor which gates can wait, rather than dropping them in February.
+
+## What changed in this edition
+
+- Rebuilt around **SystemCore** for 2027: wiring, imaging, the VH-109 radio, OpModes, Commands v3 and removed APIs.
+- **PhotonVision on a coprocessor** is now the main vision path, with Limelight as the alternative.
+- New hands-on content from a mentor who completed this path from scratch: soldering and crimping, inventory, current limits, SysId, layered soft limits, beam-breaks and CANrange, interpolation maps.
+- **Simulation** sits alongside hardware in every block, and **AI tools** have their own [guidance](/guide/mentoring/ai-and-copilot).
+- Every resource from our sheet appears in the block where it's used. Videos play on the page.
+
+<Video pl="UU8ozsy59-4LE-AVDQ9xPh3g" title="LearnFRC: all explainers (playlist)" by="LearnFRC" note="Short animated explainers that match most blocks. Each block page shows the ones that fit it." />

@@ -1,0 +1,74 @@
+---
+title: "D · Motors, sensors and current"
+description: Control modes, stator vs supply current, current limits, voltage compensation, sensors and first telemetry.
+---
+
+# Block D · Motors, sensors and current
+
+<div className="blockhead"><span>Weeks 6–7</span><span>12 hours</span><span className="new">New block</span></div>
+
+The missing middle between "declare a motor" and "tune a PID loop." Know what the hardware does and what it draws before you command it hard.
+
+## Content
+
+| # | Topic |
+|---|---|
+| D1 | Test plate: wire a bench board and spin a Talon FX from a joystick axis |
+| D2 | Control modes compared: duty cycle and voltage (open loop) vs velocity vs position (closed loop). When each is right |
+| D3 | **Current: stator vs supply.** What each measures, and what each tells you about the mechanism |
+| D4 | **Current limits.** The supply limit protects the battery and breakers. The stator limit protects the motor and caps torque. Set both, and check them against logged current |
+| D5 | Voltage compensation (Phoenix 6 `VoltageOut`): why output stays repeatable as the battery drains |
+| D6 | Sensors: CANcoder, beam-break, CANrange, limit switches (to 3.3 V on SystemCore), CANdle for status. Servos on Smart I/O PWM |
+| D7 | First telemetry: `DataLogManager` and publishing to Elastic, before any logging framework |
+
+<Analogy title="stator vs supply current">
+Think of a bike. **Supply current** is how hard you're breathing: the energy coming from the battery. **Stator current** is how hard your legs are pushing on the pedals: the torque inside the motor. On a steep hill in a low gear, your legs push hard (high stator) while your breathing stays steady (lower supply). A stalled mechanism is the extreme case: huge stator current, which is what burns motors.
+</Analogy>
+
+<Ask>
+
+- "You stall an intake against a wall. What happens to stator current? To supply current? Why are they different?"
+- "Which would you limit to stop a breaker tripping? Which to stop a motor overheating?"
+- "Why does the same `0.5` duty cycle make the arm move faster on a fresh battery than on a tired one?"
+
+</Ask>
+
+## Watch
+
+<LearnFRCGrid block="D" />
+
+## Practice
+
+<Tabs groupId="track">
+<TabItem value="hw" label="On hardware" default>
+
+1. Spin a motor open-loop, then in velocity mode, then in position mode. Plot all three.
+2. Stall the mechanism on purpose (briefly, safely) and watch stator current pull away from supply current.
+3. Set a stator limit and prove from the log that it holds.
+4. Wire a beam-break and print its state changes. Use it to end a command.
+5. Publish everything with `DataLogManager`, then open the log in AdvantageScope.
+
+</TabItem>
+<TabItem value="sim" label="In simulation">
+
+1. Control modes and telemetry run in WPILib simulation. Do steps 1, 4 and 5 there.
+2. Current behaviour doesn't simulate meaningfully. Instead, open a real log from the team archive and find a stall in it.
+
+</TabItem>
+</Tabs>
+
+<Gate id="D" items={[
+  'I can explain stator vs supply current with a real mechanism example for each',
+  'I can set both limits on a motor and justify the numbers',
+  'I can choose the right control mode for an intake, a flywheel and an arm, and say why',
+  'I can read a beam-break in code and use it to end a command',
+  'I can produce a log file and open it',
+]} />
+
+<TeachBack>
+Maps to student **Module 6, Programming Basics 1** (declaring motors, motor usage) and **Module 7** (CANcoder use). The sheet notes the course still needs a **CANdle subsystem and controller rumble** for driver feedback. Add them here.
+</TeachBack>
+
+## Resources
+
+<Resources block="D" />

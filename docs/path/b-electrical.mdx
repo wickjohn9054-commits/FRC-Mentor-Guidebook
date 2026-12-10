@@ -1,0 +1,104 @@
+---
+title: "B · Electrical craft"
+description: The control system, the power chain, CAN on SystemCore, soldering and crimping, battery discipline, blink codes and inventory.
+---
+
+# Block B · Electrical craft and the control system
+
+<div className="blockhead"><span>Weeks 2–4</span><span>18 hours</span><span className="sc">Updated for SystemCore</span><span className="new">Hand skills added</span></div>
+
+The largest block, and the one that prevents the most "mystery" failures. Most of what students call code bugs in their first season are really power, CAN or connector problems.
+
+## B.1 Architecture (4 h)
+
+| # | Topic |
+|---|---|
+| B1 | Component census: **SystemCore** controller, PDH, VH-109 radio, Talon FX / Kraken, CANcoder, Pigeon 2 (IMU), CANdle, CANrange, CANivore, RSL, 120 A main breaker |
+| B2 | Power chain: battery → 120 A main breaker → PDH → branch breakers. Wire gauge and breaker size per branch. SystemCore takes 5 to 26 V on an 18 AWG ferruled connector from the PDH |
+| B3 | CAN: SystemCore has **five CAN FD buses**, each with 120 Ω termination built in at the controller, so the far end of every chain still needs a terminator. Device IDs, and putting each mechanism on its own bus so one fault takes out one mechanism, not the whole robot |
+
+<Analogy title="CAN bus">
+A CAN bus is one shared phone line where everyone has a name. Each device waits for a quiet moment, then speaks with its name attached. The 120 Ω resistors at each end stop the signal echoing back down the line, like foam on the walls of a recording studio. Lose one and the echo garbles everything.
+</Analogy>
+
+<Ask>
+
+- "If the CAN wire breaks between the third and fourth device, which devices stop working? Why?"
+- "Why does the main breaker exist if every branch already has its own breaker?"
+- "SystemCore has five CAN buses. How would you split our robot across them, and what do you gain?"
+
+</Ask>
+
+:::warning SystemCore wiring traps (day one)
+- **Limit and proximity switches** connect between the SIGNAL pin and the **3.3 V** pin, not to ground. Smart I/O pins have a 4.7 kΩ pull-down.
+- **Analog sensors** read only 0 to 3.3 V. A 5 V sensor output is out of range.
+- **Only six Smart I/O ports.** Prefer CAN sensors (CANcoder, CANrange, Pigeon) wherever you can.
+- **3.3 V budget:** 1 A shared across all Smart I/O and I2C ports. Count it before wiring.
+- Smart I/O, I2C and RSL use **gold-contact Molex SL** connectors. Don't mix gold and tin contacts.
+
+Details: [roboRIO vs SystemCore](/guide/systemcore/roborio-vs-systemcore).
+:::
+
+## B.2 Hand skills (8 h)
+
+| # | Topic |
+|---|---|
+| B4 | Tools and safety: strippers, ratcheting crimpers, soldering iron and station, multimeter, eye protection, fume extraction |
+| B5 | **Soldering:** tinning, joining CAN and power leads to encoder breakouts without bridging pins, heat-shrink, checking continuity with a multimeter |
+| B6 | **Crimping and extending wire:** Anderson Powerpole, Molex, ferrules, the right die for each, staggered joints when extending a run, strain relief at both ends. Practise the new latching connectors SystemCore uses |
+| B7 | Wiring standard: twisted CAN pairs, power routed away from signal, bundled and tied, fully insulated ends, and a formal inspection pass for exposed conductor |
+
+## B.3 Discipline (6 h)
+
+| # | Topic |
+|---|---|
+| B8 | Battery care: charge rotation, load testing, internal resistance, retirement rules, cable assembly |
+| B9 | Status lights for every device. Symptom → fault family: power, CAN, code or firmware |
+| B10 | **Inventory:** a physical label on each device that matches its CAN ID in code, an inventory sheet, and a process for new and retired parts |
+
+## Watch
+
+<LearnFRCGrid block="B" />
+<Video yt="xY0FvZbelJE" title="Systemcore Introduction Video" by="FIRST Wisconsin (Sam Freund)" note="Short hardware walkthrough of the new controller." />
+
+## Practice
+
+<Tabs groupId="track">
+<TabItem value="hw" label="On hardware" default>
+
+1. Build a bench board: battery → main breaker → PDH → SystemCore, radio, two Talon FX, a CANcoder, CAN terminated at both ends.
+2. Solder one CANcoder breakout and check continuity.
+3. Crimp one Powerpole pair, one Molex and one ferrule. Pull-test each.
+4. Load-test a battery and record its internal resistance.
+5. Have someone induce three faults: a CAN break mid-chain, a swapped CAN pair, a pulled breaker. Diagnose each from the lights alone.
+6. Label every device and enter it in the inventory sheet.
+
+</TabItem>
+<TabItem value="sim" label="Without hardware">
+
+1. Draw the full power and CAN layout from memory, with gauges and breaker sizes, split across SystemCore's buses.
+2. Make a one-page status-light cheat card for every device we use.
+3. Write two new questions for the component quiz.
+
+Soldering and crimping (B5, B6) have no simulation substitute. Book bench time for them.
+
+</TabItem>
+</Tabs>
+
+<Gate id="B" items={[
+  'I can sketch the full power and CAN layout from memory, with correct gauges and breakers',
+  'I can name the fault family for any blinking device without the cheat sheet',
+  'I can make a solder joint that passes continuity and visual inspection',
+  'I can make a crimp that survives a pull test',
+  'I can state the battery charge, test and retire rules',
+  'I can find any device\'s physical label from its CAN ID, and the reverse',
+  'I can explain the three SystemCore wiring traps: 3.3 V switches, 0–3.3 V analog, six Smart I/O ports',
+]} />
+
+<TeachBack>
+Maps to student **Module 3, Control systems overview** (identify every component and its use), **Module 4, FRC Components** (the component quiz), and **Module 5, Component wiring**. Fault-finding from lights works brilliantly as a team game: one group breaks the board, the other diagnoses it.
+</TeachBack>
+
+## Resources
+
+<Resources block="B" />

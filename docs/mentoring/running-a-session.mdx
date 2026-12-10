@@ -1,0 +1,83 @@
+---
+title: Running a session
+sidebar_position: 5
+description: A two-hour session template, checklists for before, during and after, and how to run code reviews and team repos.
+---
+
+# Running a session
+
+<p className="lead">A good session is mostly decided before it starts. Here's the template we use, and what to check before, during and after.</p>
+
+## The two-hour template
+
+| Time | Segment | What happens |
+|---|---|---|
+| 0:00 | **Arrive and safety** (5 min) | Glasses on, bench clear, batteries checked. One sentence on today's goal. |
+| 0:05 | **Recall** (10 min) | Two questions on last session. Students answer from memory, not notes. |
+| 0:15 | **Hook** (5 min) | A question or demo that makes them want the answer. "Why did the arm sag when we let go?" |
+| 0:20 | **Teach** (15 min max) | One concept with a picture and a worked example: the "I do". Play one explainer video if it helps. |
+| 0:35 | **Guided practice** (20 min) | "We do": they type, you prompt. |
+| 0:55 | **Break** (5 min) | |
+| 1:00 | **Independent practice** (40 min) | "You do": the build task, on hardware or in simulation. You circulate and ask questions. |
+| 1:40 | **Show and break** (10 min) | One group demos. You induce a fault and they diagnose it. |
+| 1:50 | **Exit ticket and push** (10 min) | One question on a sticky note. Every group commits and pushes their work. |
+
+Under 20 minutes of talking in any one stretch. If you notice you've been explaining for longer, stop and set a task.
+
+## Before: the checklist
+
+- [ ] I know the one thing students must be able to do by the end
+- [ ] I've done the practice task myself this week, one level harder than I'll set it
+- [ ] Hardware works: batteries charged, bench board powered, CAN healthy
+- [ ] Laptops updated, with the right WPILib and vendor library versions
+- [ ] Simulation fallback ready for anyone without hardware
+- [ ] Videos and links open; slides loaded
+- [ ] Gate checklist printed or open
+
+## During: what to watch
+
+- **Who isn't typing?** Rotate the keyboard every 15 minutes in pairs.
+- **Who's silent?** Ask them a direct but easy question early.
+- **Who's finished?** Give them an extension: sim, logging, or helping a neighbour as navigator.
+- **Is it going wrong for everyone?** Stop the room and do a 3-minute worked example. That's your signal the teach segment missed something.
+
+## After: ten minutes that pay off
+
+1. Read the exit tickets. Note what confused people.
+2. Write three lines in the session log: what we did, what confused them, what to change.
+3. Check every group pushed to GitHub.
+4. Update the plan for next time.
+
+## Team repositories
+
+Each student team gets its own GitHub repository, with the same rules from day one:
+
+- **Protected `main`.** Nobody pushes to it directly. All changes arrive by pull request.
+- **One branch per feature**, named `feature/intake-beam-break` or `fix/swerve-offsets`.
+- **Small commits with clear messages.** We use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `feat: add beam-break to indexer`.
+- **Every PR reviewed** by another student before merge. A mentor reviews too until the team is trusted.
+- **Push at the end of every session.** Work not pushed doesn't exist.
+- **Comments explain why, not what.**
+
+## Running a code review with students
+
+Review the PR together on a projector:
+
+1. The author explains what changed and why, in two minutes.
+2. Reviewers ask questions before suggesting changes. "What happens if the sensor is unplugged?"
+3. Comments are about the code, and each one is either a question, a suggestion or a must-fix.
+4. The author makes the changes, not the reviewer.
+
+## Session log template
+
+```text
+Date / group / mentor:
+Block and topic:
+Goal (one sentence):
+Attendance:
+What we did:
+What confused students (from exit tickets):
+Gate ticks this session:
+Change for next time:
+Hardware issues found:
+```

@@ -1,0 +1,66 @@
+---
+title: "H · Autonomous"
+description: PathPlanner, AutoBuilder, named commands, the auto chooser, alliance flipping, the auto-to-teleop handoff, and Choreo.
+---
+
+# Block H · Autonomous and PathPlanner
+
+<div className="blockhead"><span>Weeks 14–15</span><span>12 hours</span></div>
+
+## Content
+
+| # | Topic |
+|---|---|
+| H1 | PathPlanner: drawing paths, the robot's physical settings, AutoBuilder configured against the swerve drivetrain |
+| H2 | The square auto: where wrong wheel directions and flipped field coordinates show themselves |
+| H3 | Named commands and event markers, registered in code |
+| H4 | The auto chooser on the dashboard (or one OpMode per auto in 2027). Alliance flipping |
+| H5 | Auto → teleop handoff: reset odometry at auto start, hand drive control back cleanly, interrupt behaviour |
+| H6 | Choreo as the time-optimal alternative, for advanced trainees. BLine and Autopilot as newer options to watch |
+
+<Analogy title="odometry">
+Walking across a dark room counting your steps. You know roughly where you are, and every step adds a little error. An auto that starts with the wrong idea of where the robot is will follow a perfect path from the wrong place.
+</Analogy>
+
+<Ask>
+
+- "The robot drives the square perfectly on blue but mirrors wrong on red. Where would you look?"
+- "The path is right but the robot ends 30 cm short every time. Path, odometry or PID?"
+- "What should the robot do if the intake marker fires but no game piece arrives?"
+
+</Ask>
+
+## Watch
+
+<LearnFRCGrid block="H" />
+<Video yt="3QqltCdH_Qk" title="FRC: Using the CTRE Swerve Generator" note="Full generator walkthrough, including PathPlanner and AutoBuilder." />
+
+## Practice
+
+<Tabs groupId="track">
+<TabItem value="hw" label="On hardware" default>
+
+Build a three-path auto: leave, collect with an intake marker mid-path, return and score, park. Run it five times and tune until the end-pose error is boringly small. Add a chooser with two routines and rehearse the full Driver Station flow.
+
+</TabItem>
+<TabItem value="sim" label="In simulation">
+
+Run the same exercise in maple-sim with AdvantageScope's field view. Then reverse-engineer a top team's auto from match video. It teaches more than inventing a mediocre one.
+
+</TabItem>
+</Tabs>
+
+<Gate id="H" items={[
+  'I have a multi-path auto with markers firing, chosen from a chooser',
+  'I can explain how AutoBuilder uses odometry, and what happens when the believed pose is wrong',
+  'I can diagnose the three classic failures: bad start pose, missing alliance flip, untuned path-following PID',
+  'I can show a clean auto-to-teleop handoff',
+]} />
+
+<TeachBack>
+Maps to student **Module 8, PathPlanner** (the robot drives a square), **Module 9, Commands in PathPlanner** (named commands, sequential and parallel), and **Module 10** (AutoBuilder and auto chooser). The theme challenge (Module 11) is a 2:30 match with auto and teleop, which is where all of this comes together.
+</TeachBack>
+
+## Resources
+
+<Resources block="H" />

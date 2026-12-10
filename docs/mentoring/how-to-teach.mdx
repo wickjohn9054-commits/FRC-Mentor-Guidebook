@@ -1,0 +1,105 @@
+---
+title: How to teach
+sidebar_position: 3
+description: Building mental models, analogies, questioning, productive struggle and checking understanding.
+---
+
+# How to teach
+
+<p className="lead">Students don't need more information. The docs have all of it. They need a picture in their head that the information can hang on, and practice using it. Your job is to build that picture and then step back.</p>
+
+## The teaching cycle: I do, we do, you do
+
+| Step | You | Student | Example: declaring a Talon FX |
+|---|---|---|---|
+| **I do** | Show one worked example, thinking aloud, including a mistake you fix | Watches, predicts what comes next | You write the intake motor, deploy, and it spins backwards. You fix the inversion and say why. |
+| **We do** | Do the second one together. They type, you prompt | Types, answers your questions | They write the indexer motor while you ask "which CAN ID? which direction?" |
+| **You do** | Watch. Answer questions with questions | Does the third one alone | They add the shooter motor and deploy it |
+| **Teach back** | Listen | Explains it to someone newer | They show the next student how motors get declared |
+
+Fade support quickly. Most mentors stay at "I do" for far too long.
+
+## Build the mental model first
+
+Before any code, a student should be able to *draw* what's happening. Ask for a sketch:
+
+- "Draw where the 12 volts goes from the battery to this motor."
+- "Draw the error over time when the arm overshoots."
+- "Draw what the scheduler does when two commands want the intake."
+
+If they can't draw it, more code won't help. Go back to the picture.
+
+## Analogies that work
+
+Use an analogy to open a concept, then say where it breaks. An analogy that's never challenged becomes a misconception.
+
+| Concept | Analogy | Where it breaks |
+|---|---|---|
+| **Torque** | Push a door near the hinge, then at the handle. Same push, more turning, because torque is force × distance from the pivot. | Doors don't have gearboxes. Introduce gear ratio as "making the handle longer." |
+| **Gear ratio** | Bicycle gears: an easy gear climbs a hill slowly, a hard gear flies on the flat. | A bike has a human motor that gets tired. A motor has a current limit. |
+| **Current limit** | A speed limit for the motor's effort. It protects the motor (stator) and the battery (supply). | Breaking a speed limit is a choice. Exceeding current just happens, so limits must be set before it does. |
+| **Brownout** | Every appliance in the house on at once and the lights dim. The controller "dims" outputs to stay alive. | Houses don't reboot. The controller can. |
+| **CAN bus** | One shared phone line where everyone has a name. Talk only when the line is free, and say who you're talking to. | Phone lines don't need terminating resistors. Explain termination as "stopping the echo at the end of the line." |
+| **Feedforward** | Knowing roughly how hard to press the accelerator to hold 50 km/h before you look at the speedometer. | A car's needs change with hills. That's what the feedback (PID) part handles. |
+| **PID** | Parking a car: P is "how far am I from the spot", D is "how fast am I closing in, so ease off", I is "I keep stopping short, so push a bit more." | Real loops run 50 times a second, faster than any driver. |
+| **Static friction (kS)** | A heavy box on the floor needs a shove to start moving, then less to keep it moving. | — |
+| **FOC (field-oriented control)** | Pushing a swing exactly in time with it. The same effort gives a bigger swing because none of it is wasted pushing at the wrong moment. FOC times the motor's magnetic field like that. | The swing has one rhythm. FOC adjusts thousands of times a second. |
+| **Odometry** | Walking blindfolded and counting steps. You know roughly where you are, and the error grows. | — |
+| **Vision fusion** | The blindfolded walker sometimes peeks at a landmark and corrects. Wheels are smooth but drift. Vision is late but doesn't drift. | A landmark seen badly (blur, far away) should count for less. That's the standard deviation. |
+| **Command scheduler** | One TV, one remote. Whoever picks up the remote last takes the TV, and the other show stops. | Commands can share a TV with "default" behaviour when nobody holds the remote. |
+| **Git branch** | A photocopy of the essay to try an edit on. Merge is pasting the good edits back in. | Two people editing the same sentence on different copies is a merge conflict. |
+| **Swerve, field-relative** | Pushing a shopping trolley with caster wheels "north" however the trolley is turned. | The trolley doesn't know which way north is. The gyro tells the robot. |
+
+## Ask, don't tell
+
+The single most useful habit. When a student asks "why doesn't this work?", reply with a question that points them at the evidence.
+
+<Ask>
+
+- **Predict:** "Before you deploy, what do you expect the motor to do?"
+- **Observe:** "What do the status lights say? What does the log show?"
+- **Explain:** "It did something different. Why might that be?"
+- **Narrow down:** "Is it the code, the wiring, or the configuration? How could you tell which?"
+- **Why this way:** "Why a position loop here, not a velocity loop?"
+- **Make them think:** "What would happen if the CANcoder were unplugged mid-match?"
+
+</Ask>
+
+**Predict, observe, explain** is the loop for every hands-on exercise. Getting students to commit to a prediction before they run something turns every deploy into a small experiment.
+
+## Productive struggle, and when to stop it
+
+Struggling is how learning sticks, up to a point. Use the **15-minute rule**:
+
+1. For up to about 15 minutes, a stuck student keeps trying. You only ask questions.
+2. After that, give a *pointer*: where to look, not what's wrong. "Check the IDs in Tuner X."
+3. If they're still stuck, do a *worked example* of a similar problem, not their problem.
+4. Never let frustration turn into "I'm bad at this." Name the progress they've made.
+
+## Common misconceptions to watch for
+
+| Students think | Reality | How to show it |
+|---|---|---|
+| "More kP is always better" | It overshoots and oscillates | Turn kP up in the [PID lab](/guide/path/f-control-swerve#pid-lab) |
+| "The code is wrong" (it's wiring) | Most "code bugs" in early sessions are CAN IDs, power or firmware | Status lights first, always |
+| "It worked once, so it's done" | It has to work five times in a row, on a low battery | The five-runs rule for autos |
+| "Simulation is fake" | It catches most logic errors before the robot exists | Find a real bug in sim together |
+| "Commands run once" | Default commands and triggers run repeatedly | Print from `execute()` and watch |
+| "The gyro knows where the robot is" | It knows heading only. Position comes from odometry | Spin the robot and pick it up |
+
+## Checking understanding
+
+- **Gates** at the end of every block, written as "can do unaided."
+- **Exit tickets:** one question at the end of a session ("Draw today's data path") on a sticky note.
+- **Teach-back:** the student explains it to a newer student while you listen.
+- **Break it:** you introduce a fault (unplug a CAN wire, invert a motor) and they find it.
+
+## Teaching mixed levels
+
+Pair a stronger student with a newer one, and make the stronger one the *navigator*, not the typist. Give fast finishers an extension, not more of the same: "Now make it work in simulation," or "Now log it."
+
+<Quiz title="Check yourself" questions={[
+  {q: 'A student says "I get PID." What is the best way to check?', options: ['Ask them to define each letter', 'Ask them to sketch the error over time when an arm overshoots, and say which term reduces the overshoot', 'Give them a written test', 'Trust them'], answer: 1, why: 'Drawing the mechanism shows real understanding. Definitions can be memorised.'},
+  {q: 'What is the main purpose of an analogy?', options: ['To replace the real explanation', 'To open a concept by linking it to something familiar, then to show where it stops being true', 'To make the session fun', 'To avoid maths'], answer: 1, why: 'An analogy whose limits are never discussed turns into a misconception.'},
+  {q: 'In "I do, we do, you do", where do most new mentors go wrong?', options: ['Skipping "I do"', 'Staying too long in "I do"', 'Too much "you do"', 'Skipping teach-back'], answer: 1, why: 'Explaining feels productive, but students learn by doing. Fade support quickly.'},
+]} />

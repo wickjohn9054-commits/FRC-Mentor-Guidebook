@@ -1,0 +1,75 @@
+---
+title: VH-109 radio
+sidebar_position: 4
+description: Configuring the robot radio and the access point radio for team 9609, and the ping test that finds the broken link.
+---
+
+# VH-109 radio setup
+
+<p className="lead">Two VH-109 radios: one on the robot (Robot Radio mode) and one at the driver station (Access Point mode). Both need the same team number, SSID suffix and 6 GHz key.</p>
+
+![How the two VH-109 radios connect](/img/radio/01-overview.png)
+
+## Before you start
+
+- **Hardware:** 2 × VH-109, 1 × VH-117 PoE wall adapter, a heatsink for the access point radio, Ethernet cables.
+- **Firmware:** both radios on the same version, 1.3.0 or later.
+- **Power the access point radio from the VH-117 adapter**, never a robot battery. In AP mode a detected battery turns wireless off, and SYS, 2.4G and 6G all blink fast.
+- **DIP switches all OFF** on both radios. DIP 3 is standalone mode, which stops the radios linking.
+- **Laptop:** Wi-Fi off, Ethernet into the radio's DS port.
+
+## 1. Robot radio
+
+![Robot radio wiring](/img/radio/02-robot-radio-wiring.png)
+
+1. Check all DIP switches are OFF. Power the radio from the robot through the RIO port.
+2. Connect the laptop to the DS port and open `http://192.168.69.1/` (or `radio.local`). If it won't load, set the laptop to IP 192.168.69.2, mask 255.255.255.0.
+3. Select **Robot Radio Mode**.
+4. Enter team number **9609**, the SSID suffix and the 6 GHz WPA key. Write them down exactly.
+5. Tick **Enable SystemCore Mode** if the robot runs SystemCore, so the controller gets the 10.TE.AM.2 address.
+6. Click **Configure** and wait.
+7. Connect the controller to the RIO port directly, not through a switch.
+
+## 2. Access point radio
+
+![Access point radio wiring](/img/radio/03-ap-radio-wiring.png)
+
+1. DIP switches all OFF. Fit the heatsink.
+2. Power from the VH-117 adapter (or a 12 V wall supply). Never a battery.
+3. Laptop to the DS port, open `http://192.168.69.1/`.
+4. Select **Access Point Mode** and enter the same settings. Copy and paste the key.
+5. Click **Configure**. Mount the radio high, with line of sight to the robot.
+
+## 3. Power-cycle and test
+
+Power-cycle both radios, a few metres apart, and wait about a minute.
+
+![Robot radio SYS light](/img/radio/04-sys-led.png)
+
+- PWR solid, **SYS blinking** about once a second: not linked.
+- PWR solid, **SYS solid**: linked.
+
+**Ping test:** laptop Wi-Fi off, plugged into the access point radio's DS port.
+
+![Ping test chain](/img/radio/05-ping-chain.png)
+
+| Command | Device | If it fails |
+|---|---|---|
+| `ping 10.96.9.4` | Access point radio | Laptop cable or DS port; laptop set to DHCP |
+| `ping 10.96.9.1` | Robot radio | Wireless link: DIP 3, suffix, key, firmware |
+| `ping 10.96.9.2` | Controller | Cable from the robot radio's RIO port |
+
+The first ping that fails is the broken link. Then set team number 9609 in the Driver Station's Setup tab. Communications and Robot Code should both turn green.
+
+## Quick troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| A 9609 network shows in the laptop's Wi-Fi list | DIP 3 is on. All DIPs off, power-cycle |
+| SYS keeps blinking once a second | Check DIP 3, team number, suffix, key and firmware on both radios |
+| SYS, 2.4G and 6G all blink fast on the AP radio | Battery detected. Power from the VH-117, then power-cycle |
+| All pings reply, Communications red | Laptop side: team number in the DS, firewall, VPNs and virtual adapters off |
+| Communications green, Robot Code red | Redeploy from VS Code and check the console |
+| Lag grows over a long session | The AP radio is overheating. Fit the heatsink |
+
+<Resources ids={['vivid-radio', 'wpilib-radio']} />

@@ -1,0 +1,63 @@
+---
+title: roboRIO vs SystemCore
+sidebar_position: 2
+description: Hardware and software differences, wiring traps new members hit on day one, and removed APIs with replacements.
+---
+
+# roboRIO vs SystemCore
+
+## Hardware
+
+| | roboRIO 2 | SystemCore | What it means |
+|---|---|---|---|
+| Processor | Dual-core A9 @ 667 MHz + FPGA | Quad-core A76 @ 2.4 GHz + RP2350 | Much more CPU headroom. Timing-critical I/O moves to the RP2350 |
+| RAM / storage | 512 MB / 16 GB | 4 GB / 16 GB | Big logs and on-board vision become practical |
+| OS | NI Linux Real-Time | Limelight OS (Linux 6.6, PREEMPT_RT) | Web dashboard, SSH and SFTP |
+| CAN | 1 bus | 5 buses, CAN FD | Split devices across buses |
+| Digital / PWM / analog | 10 DIO + 10 PWM + 4 AI, more on MXP | 6 Smart I/O, any function per port | Plan the port budget early |
+| Analog range | 0–5 V | 0–3.3 V | Re-check every analog sensor |
+| Default pull | Pull-ups | 4.7 kΩ pull-down | Limit switches go to the 3.3 V pin |
+| Relay outputs | 4 | None | Use a CAN or PWM controller instead |
+
+## Software and tools
+
+| | 2026 (roboRIO) | 2027 (SystemCore) |
+|---|---|---|
+| Languages | Java, C++, Python, LabVIEW | Java, C++, Python, Blockly |
+| Versions | Java 17 / C++20 | Java 25 / C++23 |
+| Robot framework | TimedRobot, command-based | OpModeRobot (recommended), TimedRobot, command-based |
+| Commands | v2 | v2 (cleaned up) plus v3 (Java) |
+| Dashboards | Shuffleboard, SmartDashboard, Glass, Elastic, AdvantageScope | Elastic, AdvantageScope, Glass |
+| Telemetry | SmartDashboard, SendableChooser | Telemetry, Tunables, Selectable |
+| NetworkTables | NT3 and NT4 | NT4 only |
+| Driver Station | NI Driver Station (Windows) | FIRST Driver Station (multi-platform; Windows at competition) |
+| Path planning | PathWeaver, Choreo, PathPlanner | Choreo, PathPlanner, BLine |
+| Namespaces | `edu.wpi.first.*` | `org.wpilib.*` |
+| Test mode | Test | Renamed Utility |
+
+## Wiring traps new members hit on day one
+
+:::danger Read this before touching a wire
+- **Limit and proximity switches:** connect between SIGNAL and **3.3 V**, not ground.
+- **Analog sensors:** 0 to 3.3 V only. Scale a 5 V output or pick a 3.3 V sensor.
+- **Connectors:** Smart I/O, I2C and RSL use gold-contact Molex SL. Don't mix gold and tin.
+- **CAN:** five separate buses, each on a ferruled 22 AWG terminal. Termination is built in at the controller, so the far end of each chain needs its own terminator.
+- **Power:** 18 AWG ferruled. A dedicated SystemCore connector exists on the CTRE PDP; PDH, PDP 2.0 and AMPD also work.
+- **3.3 V budget:** 1 A shared across all Smart I/O and I2C. USB devices share 2 A.
+- **M.2 cover** must be installed before running. Leave USB-C LINK unplugged at boot unless you mean to flash.
+:::
+
+## Removed or changed APIs
+
+| Removed or changed in 2027 | Typical replacement |
+|---|---|
+| Relay, analog output | CAN or PWM controllers; Smart I/O as PWM or digital output |
+| SPI and SPI sensors (ADIS16448, ADIS16470, ADXL345, ADXRS450) | Onboard IMU, CAN or I2C sensors |
+| Analog gyro, built-in accelerometer | Onboard IMU |
+| DMA, interrupts, digital glitch filter, analog trigger, ultrasonic | Software filtering (`Debouncer`), Smart I/O inputs, CAN sensors |
+| Servo class | REV Servo Hub or Servo Power Module, PWM drivers library |
+| Talon and VictorSP classes | Removed (not legal for 2027) |
+| `RamseteController` | LTV Unicycle Controller |
+| `MotorController.set()` | `setThrottle()` |
+
+The status of individual APIs changed between alphas. Check "New for 2027" and "Known Issues" for the release you're using.

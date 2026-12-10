@@ -1,0 +1,35 @@
+---
+title: Student course map
+sidebar_position: 20
+description: How the blocks in this guide map onto the modules of our student FRC course, and what each module still needs.
+---
+
+# Student course map
+
+<p className="lead">Each block you pass prepares you to teach part of the student course. This table shows which, and notes the improvements the framework sheet already flags.</p>
+
+| Student module | Content | Activity | Mentor blocks | Notes |
+|---|---|---|---|---|
+| **1 · Introduction to FRC** | What FRC is; analysis of previous challenges | Deck on the last 10 years of games and game pieces | [A](./a-orientation) | |
+| **2 · Tools and manufacturing** | Hand and power tools, fasteners, materials | Build a box-tube and gusset structure | (mechanical pathway) | |
+| **3 · Control systems overview** | Hardware overview and electronic components | Identify every component and its use | [B](./b-electrical) | Update for SystemCore |
+| **4 · FRC components and 3D printing** | Electronic components; 3D printing | Component quiz | [B](./b-electrical) | |
+| **5 · Software installation and wiring** | Install (WPILib), basic wiring, set up WPILib | Install everything, wire components, configure the radio, start with Git and GitHub | [B](./b-electrical), [C](./c-toolchain) | 2027 toolchain, VH-109 |
+| **6 · WPILib overview and declarations** (Programming Basics 1) | Architecture of subsystems and commands; declaring motors; motor use | Set up WPILib; make a motor rotate | [D](./d-motors-sensors), [E](./e-command-based) | Sheet: add a CANdle subsystem and rumble for driver feedback |
+| **7 · Drive and joystick binding** (Programming Basics 2) | Motor control; servo (as a task); joystick binding; Swerve X generator | Joystick control with CANcoders; servo open/close; drive with a joystick | [D](./d-motors-sensors), [E](./e-command-based), [F](./f-control-swerve) | Sheet: one GitHub repo per student team, with standard Git practice |
+| **8 · PathPlanner** | Learn PathPlanner; create paths; follow a path (AutoBuilder, Phoenix 6 examples) | Design several paths; the robot drives a square | [H](./h-autonomous) | |
+| **9 · Commands in PathPlanner** | Named commands; sequential and parallel commands | Follow paths while running commands | [H](./h-autonomous) | |
+| **10 · Teleop and auto integration** (Programming Basics 3) | Bindings in different ways; time-based commands; ways to end commands; AutoBuilder and auto chooser | Stop commands on interrupt and start driving | [E](./e-command-based), [H](./h-autonomous) | |
+| **11 · Theme challenge** | Make the robot work with the given functions; auto and teleop | Play a 2:30 match with auto and teleop | [J](./j-logging-sim) | Taught in the advanced programming bootcamp (tentatively October) |
+
+Each module is about 3 hours, 30 hours in total.
+
+## Advanced material (bootcamp and beyond)
+
+From the programming framework's intermediate and advanced sections: intake, hanger and shooter subsystems ([G](./g-mechanisms)); advanced PathPlanner sequencing ([H](./h-autonomous)); vision configuration, NetworkTables, odometry updates from vision, PID to a target, game-piece detection ([I](./i-vision)).
+
+## For 2027
+
+The student course is being rebuilt as an interactive course for SystemCore, with PhotonVision on a coprocessor, simulation in every module, analogies, think-prompts and quizzes. The analogies and questions in this guide's blocks are written so the course can reuse them.
+
+The course decks are listed on [Course decks](/guide/library/course-decks).

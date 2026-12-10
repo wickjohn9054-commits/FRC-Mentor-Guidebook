@@ -1,0 +1,62 @@
+---
+title: SystemCore overview
+sidebar_position: 1
+description: What SystemCore is, the six things that matter most, and what to do before the 2027 season.
+---
+
+# SystemCore: the 2027 controller
+
+<p className="lead">From the 2027 season, the Limelight-built SystemCore replaces the roboRIO. It's a real Linux computer (a Raspberry Pi CM5) with a small real-time chip (an RP2350) handling I/O. It changes wiring, tools and code.</p>
+
+<Video yt="xY0FvZbelJE" title="Systemcore Introduction Video" by="FIRST Wisconsin (Sam Freund)" note="A short hardware walkthrough. Watch this first." />
+
+## Six things that matter most
+
+1. **A real computer, not just a controller.** Quad-core 2.4 GHz Cortex-A76, 4 GB RAM, 16 GB storage, running Linux with a real-time kernel. Wi-Fi, Bluetooth, four USB 3.0 ports and gigabit Ethernet.
+2. **Five CAN FD buses** instead of one. Devices are addressed with a `CANPort` in 2027 code.
+3. **Only six Smart I/O ports.** Each 3-pin port can be digital, PWM, analog input, addressable LED or quadrature, chosen at runtime.
+4. **3.3 V logic.** Analog reads 0 to 3.3 V. Pins have a 4.7 kΩ pull-down, so **limit switches connect the signal pin to the 3.3 V pin**.
+5. **A new programming model.** OpModes, Commands v3 (Java), `org.wpilib` packages, Telemetry and Tunables, NetworkTables 4 only, Java 25.
+6. **Several roboRIO-era APIs are gone:** Relay, SPI, interrupts, DMA, analog output, the Servo class. Shuffleboard, SmartDashboard, PathWeaver and RobotBuilder are removed.
+
+## At a glance
+
+| | SystemCore |
+|---|---|
+| Host processor | Raspberry Pi CM5, quad-core Cortex-A76 @ 2.4 GHz |
+| Real-time I/O | Raspberry Pi RP2350, dual Cortex-M33 @ 150 MHz |
+| Memory / storage | 4 GB / 16 GB eMMC |
+| CAN | 5 buses, CAN FD up to 8 Mbps (wiring currently caps it around 5), 120 Ω termination built in |
+| Smart I/O / I2C | 6 reconfigurable ports / 2 I2C ports, 1 A shared 3.3 V budget |
+| IMU | Onboard, 400 Hz, fused yaw |
+| Power | 5 to 26 V input; 6 W idle, 40 W max |
+| Size / weight | 135.5 × 71.5 × 28 mm; 215 g |
+
+## Status lights
+
+| Light | Meaning |
+|---|---|
+| **PWR** | Solid green = normal. Off = no power or reverse polarity |
+| **MODE** | Solid yellow = disabled. Blinking yellow = enabled |
+| **STATUS** | Solid red = uncleared fault, brownout protection or display fault. Off = no faults |
+| **OLED screen** | Shows IP, team number, faults and versions. Sleeps after a minute; tap or shake to wake |
+
+## What to do before the season
+
+- Install the WPILib 2027 release and the new Driver Station, and run your code **in simulation** now.
+- Practise crimping the new latching connectors. Stock gold-contact Molex SL parts and extra CAN wire colours.
+- Plan which mechanisms go on which CAN bus.
+- Block out extra software time for the migration.
+- Keep 2026 and 2027 code on **separate branches**.
+
+:::caution Things are still changing
+SystemCore hardware and WPILib 2027 were in alpha and beta through 2026. Check the [SystemcoreTesting repo](https://github.com/wpilibsuite/SystemcoreTesting) and the [New for 2027](https://docs.wpilib.org/en/latest/docs/yearly-overview/yearly-changelog.html) page before each build season. The CANivore stops being a legal CAN source in FRC from 2028.
+:::
+
+## In this section
+
+- [roboRIO vs SystemCore](./roborio-vs-systemcore): hardware, software, wiring traps and removed APIs
+- [First boot and imaging](./first-boot): the bill of materials, network defaults and a first Kraken test
+- [VH-109 radio](./radio): configuring both radios and the ping test
+- [Programming in 2027](./programming-2027): OpModes, Commands v3 and the migration cheat sheet
+- [SystemCore videos](./videos): the full video library

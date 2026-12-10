@@ -1,0 +1,70 @@
+---
+title: "J · Logging and simulation"
+description: AdvantageScope, AdvantageKit and replay, simulation as the default, mock matches, repo conventions and the SystemCore transition.
+---
+
+# Block J · Logging, simulation and integration
+
+<div className="blockhead"><span>Weeks 18–19, then continuous</span><span>10 hours</span></div>
+
+## Content
+
+| # | Topic |
+|---|---|
+| J1 | AdvantageScope: plots, the 3D field, loading the robot's CAD model, log replay |
+| J2 | AdvantageKit: the IO layer and deterministic replay |
+| J3 | WPILib simulation and maple-sim as the default way to develop |
+| J4 | Full mock matches: 2:30 with auto and teleop, hunting for resource conflicts and binding collisions |
+| J5 | Repository structure and team conventions, settled before build season |
+| J6 | The SystemCore transition: what alpha teams learned, and what to check before each season |
+
+<Analogy title="the IO layer">
+A flight recorder. AdvantageKit records every input the code saw (sensors, buttons, vision) through one narrow doorway, the IO layer. Because every input went through that doorway, you can replay a match later and the code makes exactly the same decisions, so you can watch it make the mistake.
+</Analogy>
+
+<Ask>
+
+- "The robot browned out in match 14. Without touching the robot, how would you find out why?"
+- "What would you have to change to swap this subsystem's real motor for a simulated one?"
+- "What's the smallest repo rule that would have prevented last week's broken build?"
+
+</Ask>
+
+## Watch
+
+<LearnFRCGrid block="J" />
+<Video yt="gYL-3Phk6F0" title="Programming Without a Robot: FRC Training Day WCTC 2025" note="AdvantageKit-style code from scratch, entirely in simulation." />
+<Video yt="XvwcfxW7wAQ" title="Intro to FRC Logging and Visualization" by="StuyPulse (StuySplash 2025)" />
+
+## Practice
+
+<Tabs groupId="track">
+<TabItem value="hw" label="On hardware" default>
+
+1. Log a full practice run, then diagnose one induced fault from the log alone. No re-running allowed.
+2. Restructure one subsystem to an IO layer on a branch, and write one page on what it cost and what it bought.
+3. Run a full mock match on the robot.
+
+</TabItem>
+<TabItem value="sim" label="In simulation">
+
+1. Start from the Maple-Swerve-Skeleton or the training-day repo and run a full simulated match with AdvantageScope.
+2. Replay a real log from the team archive and find the fault.
+
+</TabItem>
+</Tabs>
+
+<Gate id="J" items={[
+  'I can diagnose a robot fault from a log after the fact',
+  'I can state the team\'s repo structure, branching convention and review habit, which I helped define',
+  'I can run a full mock match with no resource conflicts',
+  'I have taught at least one block and revised my notes from what confused students',
+]} />
+
+<TeachBack>
+Logging and simulation run through every module now, not just at the end. From Module 5 on, every exercise has a simulation version, and students open a log in AdvantageScope from their first motor spin.
+</TeachBack>
+
+## Resources
+
+<Resources block="J" />

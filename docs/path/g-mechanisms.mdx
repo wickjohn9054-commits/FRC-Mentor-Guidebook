@@ -1,0 +1,66 @@
+---
+title: "G · Mechanisms"
+description: Building the intake, indexer, pivot and shooter as real subsystems and composing them into one shot cycle.
+---
+
+# Block G · Mechanism subsystems
+
+<div className="blockhead"><span>Weeks 12–13</span><span>12 hours</span><span className="new">New block</span></div>
+
+Architecture and control, taught in the abstract, become real here: the four mechanisms most competition robots have.
+
+## Content
+
+| # | Topic |
+|---|---|
+| G1 | **Intake:** roller control and deployment, from the driver controller |
+| G2 | **Indexer:** beam-break piece detection, automatic indexing when a piece arrives |
+| G3 | **Pivot and hood:** angle targets, profiled motion to an angle, soft limits, PD hold |
+| G4 | **Shooter:** closed-loop velocity with `SimpleMotorFeedforward`, and the fastest spin-up the supply current limit from Block D allows |
+| G5 | Putting it together: intake → index → spin up → feed, with interlocks that block impossible states |
+
+<Analogy title="torque and gear ratio">
+Open a door by pushing next to the hinge, then at the handle. Same push, far more turning, because torque is force times distance from the pivot. A gearbox is a way of making the handle longer: more torque, less speed. Choosing a ratio for a pivot or shooter is choosing where on the door to push.
+</Analogy>
+
+<Ask>
+
+- "What should happen if the driver presses 'shoot' before the shooter is up to speed?"
+- "The indexer stops 2 cm past the beam-break every time. Why, and how would you fix it?"
+- "How would you measure the shooter's spin-up time, and what limits it?"
+
+</Ask>
+
+## Watch
+
+<LearnFRCGrid block="G" />
+
+## Practice
+
+<Tabs groupId="track">
+<TabItem value="hw" label="On hardware" default>
+
+Build all four as real subsystems with commands and bindings, then compose them into one shot cycle from one button. Measure and minimise shooter spin-up without tripping the current limit. Prove no two commands can claim a mechanism mid-sequence.
+
+</TabItem>
+<TabItem value="sim" label="In simulation">
+
+Build the same subsystems against simulated motors, using `FlywheelSim` and `SingleJointedArmSim`, and visualise them with a `Mechanism2d` in AdvantageScope.
+
+</TabItem>
+</Tabs>
+
+<Gate id="G" items={[
+  'A full shot cycle runs end to end from one button',
+  'The indexer stops on the beam-break without a timeout',
+  'The hood holds its angle under load',
+  'The shooter reaches target speed in a measured, stated time within current limits',
+]} />
+
+<TeachBack>
+Maps to the student course's intermediate section: intake, hanger and shooter subsystems with their bindings, then parallel and sequential commands. This is where students first see their own robot do something game-like, so let them demo it.
+</TeachBack>
+
+## Resources
+
+<Resources block="G" />

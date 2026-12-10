@@ -1,0 +1,66 @@
+---
+title: "C · Toolchain"
+description: Installing the 2027 toolchain, imaging SystemCore, configuring the radio, Java at FRC depth, and the Git workflow.
+---
+
+# Block C · Toolchain: install, Java, Git
+
+<div className="blockhead"><span>Week 5</span><span>8 hours</span><span className="sc">2027 tools</span></div>
+
+## Content
+
+| # | Topic |
+|---|---|
+| C1 | Install: **WPILib 2027** (VS Code, toolchain, simulation GUI), the new **FIRST Driver Station**, Phoenix Tuner X, Elastic, AdvantageScope |
+| C2 | Image SystemCore with the Limelight Hardware Manager (or update from the web dashboard at `robot.local`), and configure the **VH-109** radio with Systemcore Mode on. See [First boot](/guide/systemcore/first-boot) and [Radio](/guide/systemcore/radio) |
+| C3 | Vendor libraries: Phoenix 6, PathPlannerLib, PhotonLib. Use the 2027 vendor JSON links |
+| C4 | Java at FRC depth: types, variables, arrays, methods, classes, objects, inheritance, interfaces, lambdas. WPILib 2027 uses **Java 25** |
+| C5 | Git: the team repo, branch protection and PR review rules, then the workflow drill |
+| C6 | Project anatomy: `Robot.java`, `RobotContainer`, `Constants`. Create the command-based template project |
+
+:::info What's gone in 2027
+Shuffleboard, SmartDashboard, PathWeaver and RobotBuilder are removed. Use **Elastic** and **AdvantageScope** for dashboards, and **PathPlanner** or **Choreo** for paths. The Driver Station runs on Windows, macOS and Linux, but the one used at competition must still be Windows.
+:::
+
+<Analogy title="Git branches">
+A branch is a photocopy of the essay that you try an edit on. If the edit works, you paste it back in (merge). If two people change the same sentence on different photocopies, someone has to decide which version wins. That's a merge conflict, and it's normal.
+</Analogy>
+
+## Watch
+
+<LearnFRCGrid block="C" />
+
+## Practice
+
+<Tabs groupId="track">
+<TabItem value="hw" label="On hardware" default>
+
+- Deploy a template project to SystemCore and prove it runs: a motor spins on a button.
+- Update firmware on every CAN device in Tuner X. Give each a name and ID matching its physical label (B10).
+
+</TabItem>
+<TabItem value="sim" label="In simulation">
+
+- Everything except imaging and radio configuration works offline. Run the same project in the WPILib desktop simulator and drive a simulated motor from a gamepad.
+- Practise Java on [Perscript](https://snakestongue.github.io/Perscript/) or [CodeRunner](https://mathewdunne.github.io/CodeRunner/).
+
+</TabItem>
+</Tabs>
+
+**The Git drill, required of everyone (45 minutes):** branch, change, open a PR to yourself, review, merge, pull, then deliberately cause a merge conflict and resolve it. It's the exact exercise you'll later run on each student team's repo.
+
+<Gate id="C" items={[
+  'The full 2027 toolchain is installed and a project is deployed or simulated',
+  'I have imaged SystemCore and configured the radio (or watched it done and written the steps)',
+  'I can read a Java class using inheritance and lambdas and explain each line',
+  'I can branch, commit, push, PR, merge and resolve a conflict with no cheat sheet',
+  'Every CAN device on the bench has current firmware and an ID matching its label',
+]} />
+
+<TeachBack>
+Maps to student **Module 5, Software installation and component wiring**: install everything, configure the radio, and get started with Git and GitHub. Set up one GitHub repo per student team before this module, with branch protection on `main`.
+</TeachBack>
+
+## Resources
+
+<Resources block="C" />

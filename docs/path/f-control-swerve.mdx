@@ -1,0 +1,92 @@
+---
+title: "F · Control and swerve"
+description: PID and feedforward, SysId, motion profiling, gravity holds, layered soft limits and swerve, with an interactive PID lab.
+---
+
+# Block F · Control theory, tuning and swerve
+
+<div className="blockhead"><span>Weeks 10–11</span><span>16 hours</span><span className="new">SysId, soft limits, gravity holds added</span></div>
+
+## Content
+
+| # | Topic |
+|---|---|
+| F1 | Open vs closed loop. Error. What encoders really measure (relative vs absolute) |
+| F2 | PID, term by term |
+| F3 | Feedforward: kS, kV, kA, kG. The half beginners miss, and why it comes first |
+| F4 | **SysId:** measure a mechanism and derive kS, kV and kA instead of guessing them |
+| F5 | Motion profiling: trapezoid profiles, `ProfiledPIDController`, Motion Magic |
+| F6 | **Gravity-loaded holds:** `ArmFeedforward`, and PD to stop drift and damp oscillation on a static hold |
+| F7 | **Soft limits, in layers:** limits in the Talon FX config, clamping in the subsystem, and a sensor backstop. Three independent defences, because any one can be misconfigured |
+| F8 | Swerve: the CTRE Swerve Generator, module alignment, CANcoder offsets, drive and steer tuning, the field-relative transform. Phoenix 6 **FOC** on Kraken motors |
+
+## PID lab {#pid-lab}
+
+Try it before reading further. The flywheel below is simulated with realistic friction and inertia, and loses speed when a game piece is fired at 2 seconds.
+
+<PidLab />
+
+Things to notice:
+
+1. **P only** never quite reaches the target. There's always some error, because P needs error to make any voltage at all.
+2. **Feedforward only** gets close straight away, but doesn't recover well from the shot.
+3. **Feedforward + P** is fast, accurate and recovers. That's why we tune **kV first, with kP at zero**, then add kP.
+4. **P + I** reaches the target eventually, but slowly and with overshoot. Feedforward is almost always the better fix.
+
+<Analogy title="feedforward and feedback">
+Feedforward is knowing roughly how hard to press the accelerator to hold 50 km/h. Feedback is glancing at the speedometer and adjusting. A good driver does both: presses about the right amount straight away, then corrects. A driver using only feedback would floor it, overshoot, brake, and wobble around the target.
+</Analogy>
+
+<Analogy title="FOC">
+Pushing a child on a swing: push exactly in time and a small effort gives a big swing, because none of it is wasted. Field-oriented control times the motor's magnetic field to the rotor's position the same way, so more of the current becomes torque.
+</Analogy>
+
+<Ask>
+
+- "Your arm sags when you let go of the stick. Which gain fixes that, and why doesn't P alone?"
+- "kP is high and the shooter oscillates. Turn it down, or add something else?"
+- "Why does each swerve module need an absolute encoder, not just the motor's own encoder?"
+
+</Ask>
+
+## Watch
+
+<LearnFRCGrid block="F" />
+
+## Practice
+
+<Tabs groupId="track">
+<TabItem value="hw" label="On hardware" default>
+
+1. Velocity-control a flywheel: tune kV with kP at zero, then add kP. Plot target vs actual before and after.
+2. Run SysId on the same mechanism and compare its constants to your hand-tuned ones.
+3. Position-control through a trapezoid profile and compare it to bare PID.
+4. Hold a gravity-loaded arm at an angle and tune out the droop.
+5. Set soft limits three ways, then defeat each one in turn to prove the others hold.
+6. Generate and drive a swerve base field-relative. Pull one module, service it, and re-zero its offset.
+
+</TabItem>
+<TabItem value="sim" label="In simulation">
+
+1. maple-sim gives a physics-simulated swerve with AdvantageScope. SysId and profiling run against simulated mechanisms.
+2. Practise driving in XRC or MoSim. A mentor who can drive can coach drivers.
+
+</TabItem>
+</Tabs>
+
+<Gate id="F" items={[
+  'I can explain P, I, D, kS, kV, kA and kG with a robot example for each, and why feedforward is tuned first',
+  'I have before and after plots for one velocity loop and one profiled position loop',
+  'I can say what SysId measures and when hand-tuning beats it',
+  'I can hold a gravity-loaded mechanism steady without drift',
+  'I can name three independent soft-limit layers and show them in code',
+  'I can drive a swerve base field-relative and explain what the CANcoder offsets are for',
+]} />
+
+<TeachBack>
+Maps to student **Module 7, Programming Basics 2** (Swerve X generator) and to the old course's control systems module (open and closed loop, encoders, PID). Use the PID lab on a projector: let students predict what each preset will do before you click it.
+</TeachBack>
+
+## Resources
+
+<Resources block="F" />

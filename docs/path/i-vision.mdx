@@ -1,0 +1,79 @@
+---
+title: "I · Vision"
+description: PhotonVision on a coprocessor, camera calibration, AprilTags, pose estimation, auto-align and interpolation maps.
+---
+
+# Block I · Vision and targeting
+
+<div className="blockhead"><span>Weeks 16–17</span><span>12 hours</span><span className="sc">PhotonVision on a coprocessor</span></div>
+
+Our main vision path for 2027 is **PhotonVision on a coprocessor** (a Jetson), talking to SystemCore over NetworkTables. PhotonVision works unchanged this way, and running it on SystemCore itself is unlikely in 2027. Limelight remains the alternative, and its concepts are the same.
+
+## Content
+
+| # | Topic |
+|---|---|
+| I1 | PhotonVision on the coprocessor: flashing the image, static IP, pipelines, exposure |
+| I2 | **Camera calibration** with a checkerboard (or ChArUco) board. Don't trust default calibrations |
+| I3 | NetworkTables as the data bus. PhotonLib: targets, yaw, pitch, area, and the pose of each AprilTag |
+| I4 | Aim: PID on yaw to face a target. Range: pitch or tag pose to distance |
+| I5 | AprilTag pose into the pose estimator: `addVisionMeasurement`, and when to trust it over the wheels (standard deviations) |
+| I6 | One-button auto-align to a scoring pose |
+| I7 | **Interpolation maps:** distance → shooter speed and hood angle, and showing distance on the driver dashboard |
+| I8 | Game-piece detection and choosing between several pieces |
+
+<Analogy title="vision fusion">
+The walker in the dark room (odometry) sometimes catches sight of a landmark (an AprilTag) and corrects their position. Wheels are smooth but drift. Vision arrives late but doesn't drift. A blurry glimpse of a far-off landmark should count for less than a clear close one. That weighting is what the standard deviations are.
+</Analogy>
+
+<Ask>
+
+- "Draw the path from photons hitting the camera to the drivetrain turning. Where can latency creep in?"
+- "Vision says we're 20 cm left of where odometry says. Which do you believe, and does it depend on anything?"
+- "Why does a lookup table beat one fixed shooter speed?"
+
+</Ask>
+
+## Watch
+
+<LearnFRCGrid block="I" />
+<Video yt="ECMPgEQ7-gQ" title="Parallel Universe: Basics of PhotonVision" />
+<Video yt="fwEUqL_waPk" title="NEMC 2025: Beyond the Coprocessor, lessons in FRC vision and localization" by="FRC 6328" />
+
+:::tip The best vision teaching resource
+Spectrum's [PhotonVision with Jetson](https://spectrum3847.github.io/SpectrumJetson/?mode=full) has a short and a long course with interactive animations: how cameras work, what AprilTags encode, and how pose is solved. Use it as the core reading for this block, and as the model for our student course's vision module.
+:::
+
+## Practice
+
+<Tabs groupId="track">
+<TabItem value="hw" label="On hardware" default>
+
+1. Calibrate the camera and tune a pipeline that's stable as room light changes.
+2. Aim, then range, then one-button align to a taped pose. Measure repeatability.
+3. Turn on vision-corrected odometry and run the kidnapped-robot test: pick the robot up, move it, and watch the pose snap back.
+4. Build the distance → speed and angle table from measured shots, and prove interpolation beats a fixed setpoint.
+
+</TabItem>
+<TabItem value="sim" label="In simulation">
+
+PhotonVision has a simulation mode (`VisionSystemSim`) that renders simulated AprilTags from the robot's pose. Do steps 2 and 3 in simulation with AdvantageScope's 3D field.
+
+</TabItem>
+</Tabs>
+
+<Gate id="I" items={[
+  'I can draw the full vision path: camera → pipeline → NetworkTables → code → PID → drivetrain',
+  'I have calibrated a camera and can explain why it matters',
+  'I can aim, range and auto-align, on hardware or in simulation',
+  'I can explain when to trust vision pose over wheel odometry, and how the estimator blends them',
+  'I have built a working interpolation map from my own measurements',
+]} />
+
+<TeachBack>
+Maps to the student course's advanced section: camera configuration and tuning, reading NetworkTables, odometry updates from vision, PID to a target, and game-piece detection and alignment. The old course used Limelight. Update it to PhotonVision, keeping the same sequence.
+</TeachBack>
+
+## Resources
+
+<Resources block="I" />

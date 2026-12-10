@@ -1,0 +1,77 @@
+---
+title: How to mentor
+sidebar_position: 4
+description: Relationships, feedback, decision rights, student leadership, conflict and looking after yourself.
+---
+
+# How to mentor
+
+<p className="lead">Teaching is about a topic. Mentoring is about a person: their confidence, their judgement, and how they work with others. It happens in the small moments between lessons.</p>
+
+## Build the relationship first
+
+- **Learn names in the first session**, and use them.
+- **Ask what they want from FRC.** Some want to be engineers, some want friends, some want a university application. All are fine, and the answer tells you how to motivate them.
+- **Notice effort, not talent.** "You kept going on that CAN bug for 40 minutes and found it" builds more than "you're good at this."
+- **Be consistent.** Same standards, same tone, every week.
+
+## Giving feedback
+
+Use **situation, behaviour, impact**, and then ask.
+
+> "In yesterday's code review (situation), you pushed straight to main without a PR (behaviour). That broke Ali's build an hour before the drive test (impact). What could we set up so that can't happen?"
+
+- Praise in public, correct in private.
+- Feedback on code is about the code, not the person: "this function does two things", not "you write messy code".
+- Be specific. "Good job" teaches nothing. "Splitting that into two commands made it testable" teaches a lot.
+
+## Who decides what
+
+Students should own almost every decision. Mentors keep a small number, and say so openly.
+
+| Students decide | Students decide, mentor advises | Mentor decides |
+|---|---|---|
+| How to structure their code | Robot architecture and mechanism choices | Anything about safety |
+| Variable names, file layout | What to cut when time runs short | Youth Protection matters |
+| Which path to try first in auto | Event strategy and alliance picks | Spending money, travel |
+| How to split tasks in their sub-team | Whether code is ready for an event | Anything with legal or school implications |
+
+When a student makes a decision you disagree with, and it's safe and recoverable, **let it run**. Debrief afterwards: "What happened? What would you do differently?"
+
+## Growing student leaders
+
+Leadership is taught like anything else.
+
+1. **Assistant:** a student who has passed a block helps run it for the next group.
+2. **Session lead:** they plan and run one session, with you in the room.
+3. **Sub-team lead:** they own an area (software, electrical) for a season and set its tasks.
+4. **Captain:** they coordinate across sub-teams.
+
+At each step, hand over a little more and step back a little further. Document everything students build, so it survives graduation.
+
+<Video yt="tfJF8RnrjQY" title="Documentation and Knowledge Transfer" by="LearnFRC" />
+
+## Handling conflict
+
+- **Between students:** separate the problem from the people. Get each to state the other's position before their own.
+- **A student who dominates:** give them a teaching role, such as explaining to others, rather than typing.
+- **A student who withdraws:** check in privately. If something outside the team seems wrong, follow the welfare steps in [Safety and conduct](/guide/mentoring/safety-and-conduct).
+- **Between mentors:** never in front of students. Agree a standard, then present one answer.
+
+## Motivation through a long season
+
+Build season is long and tiring. Keep energy up with:
+
+- **Visible progress:** a board of what works now that didn't last week.
+- **Small wins:** a motor spinning on day one beats a perfect plan.
+- **Celebration of failures found early:** "We found that in sim, not at the event. Brilliant."
+- **Rest:** a tired team makes wiring mistakes. Protect days off.
+
+## Looking after yourself
+
+Mentors burn out too. Share the load, keep to your agreed hours, and tell the lead mentor early if you're stretched. A mentor who stays for three seasons is worth more than one who does everything for one.
+
+<Quiz title="Scenario check" questions={[
+  {q: 'A student\'s sub-team has chosen an intake design you think will jam. It is safe and there are 3 weeks until the event.', options: ['Overrule them', 'Ask them how they would test for jamming, and let them build a quick prototype', 'Say nothing', 'Build your own design in parallel'], answer: 1, why: 'Safe and recoverable means students decide. Questions and a fast test let them find the flaw, or prove you wrong.'},
+  {q: 'Which is the most useful feedback?', options: ['"Great work today!"', '"Your code is messy."', '"Splitting the shooter into its own subsystem made it easy to test. Can you do the same for the indexer?"', '"Try harder."'], answer: 2, why: 'Specific, about the work, with a next step.'},
+]} />

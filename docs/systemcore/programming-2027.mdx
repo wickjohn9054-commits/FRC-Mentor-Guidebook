@@ -1,0 +1,92 @@
+---
+title: Programming in 2027
+sidebar_position: 5
+description: The execution model, OpModes, Commands v3, telemetry, and the 2026 to 2027 API migration cheat sheet.
+---
+
+# Programming in 2027
+
+## How code runs
+
+- Robot code runs on the CM5 under Linux with a real-time kernel. There's no FPGA. The default OpMode period is 20 ms.
+- Time-critical I/O (PWM, quadrature, LEDs), the IMU, the display and fault monitoring run on the RP2350.
+- CAN devices sit on five Linux CAN interfaces. You choose a `CANPort` for every device.
+- Deploy over Wi-Fi, Ethernet or USB. Raw integer timestamps are now in **nanoseconds**, not microseconds: a silent breaking change.
+
+## Framework options
+
+| Framework | Structure | Best for |
+|---|---|---|
+| **OpModeRobot** (recommended) | One `Robot` class holds shared hardware and subsystems. Each auto, teleop or utility routine is its own OpMode class, found by annotation. One OpMode is active at a time | Most teams; easy to add or swap modes |
+| TimedRobot | One class with init, periodic and exit methods per mode | Simple robots; migrating old code |
+| Command robot | Command-based (v2, or v3 in Java) on top of the robot class | Complex robots with many mechanisms |
+
+## The OpMode lifecycle
+
+- **Selection:** the Driver Station lists the OpModes the program publishes. Pick an autonomous and a teleop, or use match mode.
+- **Construction:** the OpMode constructor receives the shared `Robot`. `robotInit()` is gone; use the `Robot` constructor.
+- **Run:** `start()`, then `periodic()` every period, and `disabledPeriodic()` while selected but disabled.
+- **Cleanup:** `close()` when deselected or finished.
+- **Registration:** `@Autonomous`, `@Teleop` and `@Utility` on classes in the robot's package.
+
+```java
+// Illustrative: check imports and exact signatures against the 2027 Javadoc.
+public class Robot extends OpModeRobot {
+  public final Drivetrain drivetrain = new Drivetrain();
+  public Robot() { /* create shared hardware once */ }
+}
+
+@Autonomous(name = "Drive Forward", group = "Basic")
+public class DriveForwardAuto extends PeriodicOpMode {
+  private final Robot robot;
+  private final Timer timer = new Timer();
+  public DriveForwardAuto(Robot robot) { this.robot = robot; }
+  @Override public void start() { timer.restart(); }
+  @Override public void periodic() {
+    if (!timer.hasElapsed(2.0)) robot.drivetrain.drive(0.5, 0.0, 0.0);
+  }
+}
+```
+
+## Commands v2 vs v3
+
+| | Commands v2 | Commands v3 (Java, new) |
+|---|---|---|
+| Model | Subsystems and Command objects run by the CommandScheduler | Coroutine-style commands; Mechanisms replace Subsystems |
+| Modes | Manual cancel and rebind | Three scopes (command, OpMode, global); OpMode-bound commands cancel automatically |
+| State machines | Hand-written or composed | Built-in declarative state machine API |
+| Safety | Checked at runtime | Compile-time checks; unsafe commands blocked while disabled |
+
+<Video yt="a2VEwqxuYTM" title="NEMC 2026: WPILib Commands v3, Imperative Control with Coroutines" by="Sam Carlberg (WPILib)" />
+
+## Telemetry and tools
+
+- **Telemetry**, **Tunables** and **Selectable** replace SmartDashboard, Sendable and SendableChooser.
+- **Elastic** for driver dashboards, **AdvantageScope** for logs, Glass and OutlineViewer for NetworkTables debugging.
+- The SystemCore web dashboard, SSH and SFTP give status, logs and file access.
+
+<Video vimeo="1095497571" title="Package Installation Tutorial (30 s, official)" note="Installing packages such as Elastic, AdvantageScope and CANivore support on SystemCore." />
+
+## Migration cheat sheet (2026 → 2027)
+
+| 2026 | 2027 |
+|---|---|
+| `edu.wpi.first.*` | `org.wpilib.*` (the VS Code importer rewrites most of it) |
+| `robotInit()` | `Robot()` constructor |
+| `MotorController.set()`, `stopMotor()` | `setThrottle()`, `disable()` |
+| `SmartDashboard`, `SendableChooser`, `Sendable` | `Telemetry`, `Tunables`, `Selectable` |
+| NT3 | NT4 only |
+| Test mode | Utility mode |
+| `DriverStation` static class | Split into `MatchState` and `RobotState` |
+| Integer CAN bus numbers | `CANPort` enum on every CAN device class |
+| `ChassisSpeeds`, "speeds" | "velocities" naming (`ChassisVelocities`) |
+| camelCase constants and enum values | ALL_CAPS |
+| `Rotation2d.getDegrees()` | Returns a wrapped angle: a silent breaking change |
+| Timestamps in microseconds | Nanoseconds for raw integers |
+| `RamseteController` | LTV Unicycle Controller |
+
+Import 2026 projects with the VS Code importer, then work through this list. Keep the 2026 code on its own branch.
+
+<Video yt="xhw4nffTHlc" title="NEMC 2026: Systemcore Software, Preparing for the Transition" by="Jonah Bonner (6328) and Zach Harel (FTC 8110)" />
+
+<Resources ids={['opmodes', 'cmdv3-design', 'wpilib-changelog', 'wpilib-2027-installer', 'first-ds', 'systemcore-testing']} />

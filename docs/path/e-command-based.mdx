@@ -1,0 +1,71 @@
+---
+title: "E · Command-based"
+description: Subsystems, commands, the scheduler, bindings, compositions, driver feedback, and what changes with OpModes and Commands v3.
+---
+
+# Block E · Command-based architecture
+
+<div className="blockhead"><span>Weeks 8–9</span><span>14 hours</span><span className="sc">OpModes and Commands v3</span></div>
+
+## Content
+
+| # | Topic |
+|---|---|
+| E1 | Subsystems, commands, requirements, and the scheduler running every 20 ms |
+| E2 | Declaring and configuring motors, with names that match the inventory |
+| E3 | Bindings in `RobotContainer`. `CommandGenericHID`, button boards and arcade controllers through USB encoder boards |
+| E4 | Default commands, interruption, and the ways a command can end: `until`, `withTimeout`, `isFinished` |
+| E5 | Sequential, parallel and race groups |
+| E6 | Driver feedback: CANdle patterns and controller rumble |
+| E7 | **2027:** the OpMode framework (each auto or teleop setup is its own selectable class) and Commands v3 (coroutine-style commands in Java). See [Programming in 2027](/guide/systemcore/programming-2027) |
+
+<Analogy title="the scheduler">
+One TV, one remote. A subsystem is the TV. A command that *requires* it picks up the remote. If another command picks it up, the first show stops (it's interrupted). When nobody holds the remote, the TV shows its default channel: the default command.
+</Analogy>
+
+<Ask>
+
+- "Two commands both require the intake. You press both buttons. What happens, and in what order?"
+- "Why put the motor inside a subsystem instead of in the command?"
+- "This command never ends. How would you make it stop when a game piece is detected?"
+
+</Ask>
+
+## Watch
+
+<LearnFRCGrid block="E" />
+<Video yt="a2VEwqxuYTM" title="NEMC 2026: WPILib Commands v3, Imperative Control with Coroutines" by="Sam Carlberg (WPILib)" />
+
+## Practice
+
+<Tabs groupId="track">
+<TabItem value="hw" label="On hardware" default>
+
+Build the **three-subsystem bench robot**: a joystick-driven motor, CANcoder position control, LED and rumble feedback, and a handoff sequence gated on a beam-break. Then:
+
+- Create a two-commands-one-subsystem conflict on purpose and watch the scheduler resolve it.
+- Wire one physical button board and bind it.
+
+</TabItem>
+<TabItem value="sim" label="In simulation">
+
+Build the same robot in simulation with simulated motors and a simulated beam-break (a dashboard toggle). Watch the scheduler in the Commands view.
+
+</TabItem>
+</Tabs>
+
+<Gate id="E" items={[
+  'I can explain subsystems, commands, requirements and the scheduler at a whiteboard with no notes',
+  'I can write a new subsystem, default command and binding from a blank file in under 30 minutes',
+  'I can choose between sequential, parallel and race groups, with an example of each',
+  'I can bind a non-standard controller',
+  'I can explain what an OpMode is and how Commands v3 differs from v2',
+]} />
+
+<TeachBack>
+Maps to student **Module 6** (architecture of subsystems and commands), **Module 7** (joystick binding, servo task) and **Module 10, Programming Basics 3** (joystick binding in different ways, time-based commands, different ways to end commands). The scheduler TV analogy lands well with younger students.
+</TeachBack>
+
+## Resources
+
+<Resources block="E" />

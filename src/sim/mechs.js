@@ -1,6 +1,6 @@
 // Mechanism structures: frames, elevators, turrets. Each builder returns moving nodes and an update function.
 import * as THREE from 'three';
-import {Kit, materials} from './models.js';
+import {Kit, materials} from './kit.js';
 import {buildModule} from './swerve.js';
 
 const rad = Math.PI / 180;

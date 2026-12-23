@@ -27,112 +27,131 @@ function pdh() {
     slots = [];
   for (let i = 0; i < 20; i++) {
     const right = i < 10,
-      k = i % 10,
-      z = 1.35 - k * 0.575,
+      z = -3.67 + (right ? 9 - i : i - 10) * 0.615,
       s = right ? 1 : -1;
     ports.push(
-      port('c' + i, `Channel ${i}`, 'pair', v(2.1 * s, 0.75, z), v(s, 0.1, 0), 'wagoH', {
+      port('c' + i, `Channel ${i}`, 'pair', v(2.18 * s, 0.73, z), v(s, 0.1, 0), 'wagoH', {
         nm: {'+': 'c' + i, '-': 'gnd'},
         cls: 'hi',
         slot: 's' + i,
-        sp: 0.23,
-        ax: v(0, 0, 1),
+        sp: 0.29,
+        ax: v(0, 0, s),
       }),
     );
-    slots.push({id: 's' + i, type: 'ato', pos: v(0.62 * s, 1.3, z), max: 40, to: 'c' + i, label: `Slot ${i}`, rot: true});
+    slots.push({id: 's' + i, type: 'ato', pos: v(0.58 * s, 1.24, z), max: 40, to: 'c' + i, label: `Slot ${i}`});
   }
   for (let i = 20; i < 24; i++) {
-    const z = 2.18 + (i - 20) * 0.44;
+    const z = 2.45 + (i - 20) * 0.29;
     ports.push(
-      port('c' + i, `Channel ${i}${i === 23 ? ' (switchable)' : ''}`, 'pair', v(-2.1, 0.55, z), v(-1, 0.1, 0), 'wagoL', {
+      port('c' + i, `Channel ${i}${i === 23 ? ' (switchable)' : ''}`, 'pair', v(-2.17, 0.58, z), v(-1, 0.1, 0), 'wagoL', {
         nm: {'+': 'c' + i, '-': 'gnd'},
         cls: 'lo',
         slot: 's' + i,
-        sp: 0.18,
+        sp: 0.145,
         ax: v(0, 0, 1),
       }),
     );
-    slots.push({id: 's' + i, type: 'atm', pos: v(-1.05, 1.2, z), max: 15, to: 'c' + i, label: `Slot ${i}`, rot: true});
+    slots.push({id: 's' + i, type: 'atm', pos: v(-0.96, 0.78, z), max: 15, to: 'c' + i, label: `Slot ${i}`});
   }
-  ports.push(port('in+', 'Battery input +', 'pos', v(1.0, 0.8, 4.35), v(0, 0.1, 1), 'wagoM', {nm: {'+': 'bus'}}));
-  ports.push(port('in-', 'Battery input −', 'neg', v(1.7, 0.8, 4.35), v(0, 0.1, 1), 'wagoM', {nm: {'-': 'gnd'}}));
-  ports.push(port('can1', 'CAN A', 'can', v(-1.15, 0.45, 4.35), v(0, 0.1, 1), 'wagoL', {nm: {H: 'H', L: 'L'}, sp: 0.16}));
-  ports.push(port('can2', 'CAN B', 'can', v(-0.6, 0.45, 4.35), v(0, 0.1, 1), 'wagoL', {nm: {H: 'H', L: 'L'}, sp: 0.16}));
+  ports.push(port('in+', 'Battery input +', 'pos', v(0.75, 0.8, 4.36), v(0, 0.1, 1), 'wagoM', {nm: {'+': 'bus'}}));
+  ports.push(port('in-', 'Battery input −', 'neg', v(1.38, 0.8, 4.36), v(0, 0.1, 1), 'wagoM', {nm: {'-': 'gnd'}}));
+  ports.push(port('can1', 'CAN A', 'can', v(-1.04, 0.82, 4.34), v(0, 0.1, 1), 'wagoL', {nm: {H: 'H', L: 'L'}, sp: 0.16}));
+  ports.push(port('can2', 'CAN B', 'can', v(-0.72, 0.82, 4.34), v(0, 0.1, 1), 'wagoL', {nm: {H: 'H', L: 'L'}, sp: 0.16}));
   return {ports, slots};
 }
+// Channels 0-7 run down the left side from the battery end, 8-15 come back up the right
 function pdp() {
   const ports = [],
-    slots = [];
+    slots = [],
+    big = [-2.06, -1.26, -0.46, 0.35],
+    small = [1.09, 1.69, 2.28, 2.88],
+    at = [...big, ...small],
+    sz = [-2.03, -1.25, -0.47, 0.31, 1.07, 1.64, 2.23, 2.82];
   for (let i = 0; i < 16; i++) {
-    const right = i < 8,
-      k = right ? i : 15 - i,
-      z = 2.2 - k * 0.62,
-      s = right ? 1 : -1,
-      big = i < 4 || i > 11;
+    const left = i < 8,
+      k = left ? i : 15 - i,
+      s = left ? -1 : 1,
+      hi = k < 4;
     ports.push(
-      port('c' + i, `Channel ${i}${big ? ' (40 A)' : ' (30 A)'}`, 'pair', v(2.15 * s, 0.7, z), v(s, 0.1, 0), 'wagoP', {
+      port('c' + i, `Channel ${i}${hi ? ' (40 A)' : ' (30 A)'}`, 'pair', v((hi ? 2.3 : 2.18) * s, 0.86, at[k]), v(s, 0.45, 0), 'wagoP', {
         nm: {'+': 'c' + i, '-': 'gnd'},
-        cls: big ? 'hi' : 'mid',
+        cls: hi ? 'hi' : 'mid',
         slot: 's' + i,
-        sp: 0.26,
-        ax: v(0, 0, 1),
-        awg: big ? [24, 6] : [24, 10],
+        sp: hi ? 0.4 : 0.3,
+        ax: v(0, 0, s),
+        awg: hi ? [24, 6] : [24, 10],
       }),
     );
-    slots.push({id: 's' + i, type: 'ato', pos: v(0.6 * s, 1.1, z), max: big ? 40 : 30, to: 'c' + i, label: `Slot ${i}`, rot: true});
+    slots.push({
+      id: 's' + i,
+      type: 'ato',
+      pos: v((hi ? 0.38 : 0.63) * s, 0.75, sz[k]),
+      max: hi ? 40 : 30,
+      to: 'c' + i,
+      label: `Slot ${i}`,
+      ...(hi ? {big: true, ang: 0.61} : {}),
+    });
   }
-  ports.push(
-    port('ctl', 'Vbat Controller PWR', 'pair', v(-1.3, 0.5, 3.7), v(0, 0.1, 1), 'weid', {
-      nm: {'+': 'cC', '-': 'gnd'},
-      cls: 'lo',
-      slot: 'sC',
-    }),
-  );
-  ports.push(
-    port('vrm1', 'Vbat VRM PCM PWR 1', 'pair', v(-0.45, 0.5, 3.7), v(0, 0.1, 1), 'weid', {
-      nm: {'+': 'cV', '-': 'gnd'},
-      cls: 'lo',
-      slot: 'sV',
-    }),
-  );
-  ports.push(
-    port('vrm2', 'Vbat VRM PCM PWR 2', 'pair', v(0.4, 0.5, 3.7), v(0, 0.1, 1), 'weid', {
-      nm: {'+': 'cV', '-': 'gnd'},
-      cls: 'lo',
-      slot: 'sV',
-    }),
-  );
+  const front = (id, label, x, net, slot) =>
+    ports.push(
+      port(id, label, 'pair', v(x, 0.74, 3.74), v(0, 0.45, 1), 'weid', {
+        nm: {'+': net, '-': 'gnd'},
+        cls: 'lo',
+        slot,
+        sp: 0.138,
+        ax: v(-1, 0, 0),
+        mk: v(x * 0.6, 0.05, 0.12),
+      }),
+    );
+  front('ctl', 'Vbat Controller PWR', 0.276, 'cC', 'sC');
+  front('vrm1', 'Vbat VRM PCM PWR 1', 0, 'cV', 'sV');
+  front('vrm2', 'Vbat VRM PCM PWR 2', -0.276, 'cV', 'sV');
   slots.push(
-    {id: 'sC', type: 'atm', pos: v(-0.5, 1.0, 3.0), max: 10, to: 'cC', label: 'Controller fuse'},
-    {id: 'sV', type: 'atm', pos: v(0.4, 1.0, 3.0), max: 20, to: 'cV', label: 'VRM/PCM fuse'},
+    {id: 'sC', type: 'atm', pos: v(1.4, 0.86, 3.44), max: 10, to: 'cC', label: 'Controller fuse'},
+    {id: 'sV', type: 'atm', pos: v(-1.4, 0.86, 3.44), max: 20, to: 'cV', label: 'VRM/PCM fuse'},
   );
-  ports.push(port('can1', 'CAN A', 'can', v(1.1, 0.5, 3.7), v(0, 0.1, 1), 'weid', {nm: {H: 'H', L: 'L'}}));
-  ports.push(port('can2', 'CAN B', 'can', v(1.7, 0.5, 3.7), v(0, 0.1, 1), 'weid', {nm: {H: 'H', L: 'L'}}));
-  ports.push(port('in+', 'Battery stud +', 'pos', v(0.7, 0.9, -3.35), v(0, 0.25, -1), 'stud', {nm: {'+': 'bus'}}));
-  ports.push(port('in-', 'Battery stud −', 'neg', v(-0.7, 0.9, -3.35), v(0, 0.25, -1), 'stud', {nm: {'-': 'gnd'}}));
+  const can = (id, label, z, o) =>
+    ports.push(
+      port(id, label, 'can', v(-1.86, 0.74, z), v(-1, 0.45, 0), 'weid', {
+        nm: {H: 'H', L: 'L'},
+        sp: 0.138,
+        ax: v(0, 0, 1),
+        mk: v(-0.1, 0.05, o),
+      }),
+    );
+  can('can1', 'CAN A', -3.27, -0.12);
+  can('can2', 'CAN B', -2.994, 0.12);
+  ports.push(port('in+', 'Battery stud +', 'pos', v(0.45, 0.78, -3.82), v(0, 0.1, -1), 'stud', {nm: {'+': 'bus'}}));
+  ports.push(port('in-', 'Battery stud −', 'neg', v(1.35, 0.78, -3.82), v(0, 0.1, -1), 'stud', {nm: {'-': 'gnd'}}));
   return {ports, slots};
 }
 function pdp2() {
   const ports = [],
     slots = [];
   for (let i = 0; i < 24; i++) {
-    const right = i < 12,
-      k = i % 12,
-      z = 3.4 - k * 0.56,
-      s = right ? 1 : -1;
+    const left = i < 12,
+      k = left ? i : 23 - i,
+      s = left ? -1 : 1;
     ports.push(
-      port('c' + i, `Channel ${i}`, 'pair', v(1.98 * s, 0.65, z), v(s, 0.1, 0), 'wagoH', {
+      port('c' + i, `Channel ${i}`, 'pair', v(2.03 * s, 0.82, -2.98 + k * 0.6 + (k > 5 ? 0.06 : 0)), v(s, 0.45, 0), 'wagoH', {
         nm: {'+': 'c' + i, '-': 'gnd'},
         cls: 'hi',
         slot: 's' + i,
-        sp: 0.23,
-        ax: v(0, 0, 1),
+        sp: 0.3,
+        ax: v(0, 0, s),
       }),
     );
-    slots.push({id: 's' + i, type: 'ato', pos: v(0.6 * s, 1.15, z), max: 40, to: 'c' + i, label: `Slot ${i}`, rot: true});
+    slots.push({
+      id: 's' + i,
+      type: 'ato',
+      pos: v(0.46 * s, 0.81, -2.94 + k * 0.585 + (k > 5 ? 0.07 : 0)),
+      max: 40,
+      to: 'c' + i,
+      label: `Slot ${i}`,
+    });
   }
-  ports.push(port('in+', 'Battery stud +', 'pos', v(0.7, 0.9, -4.0), v(0, 0.25, -1), 'stud', {nm: {'+': 'bus'}}));
-  ports.push(port('in-', 'Battery stud −', 'neg', v(-0.7, 0.9, -4.0), v(0, 0.25, -1), 'stud', {nm: {'-': 'gnd'}}));
+  ports.push(port('in+', 'Battery stud +', 'pos', v(-0.08, 1.09, -4.26), v(1, 0.05, 0), 'stud', {nm: {'+': 'bus'}}));
+  ports.push(port('in-', 'Battery stud −', 'neg', v(2.02, 1.09, -3.76), v(1, 0.05, 0), 'stud', {nm: {'-': 'gnd'}}));
   return {ports, slots};
 }
 const kraken = (r) => [
@@ -150,8 +169,8 @@ export const PARTS = {
     size: [7.1, 6.6, 3.0],
     can: false,
     ports: [
-      port('+', 'SB50 +', 'pos', v(-0.32, 0.45, 3.5), v(0, 0, 1), 'sb50', {nm: {'+': 'b+'}}),
-      port('-', 'SB50 −', 'neg', v(0.32, 0.45, 3.5), v(0, 0, 1), 'sb50', {nm: {'-': 'b-'}}),
+      port('+', 'SB50 +', 'pos', v(-0.33, 0.45, 3.86), v(0, 0, 1), 'sb50', {nm: {'+': 'b+'}}),
+      port('-', 'SB50 −', 'neg', v(0.33, 0.45, 3.86), v(0, 0, 1), 'sb50', {nm: {'-': 'b-'}}),
     ],
     about:
       'Sealed lead-acid, 12 V and 17 to 18.2 Ah. It can push hundreds of amps into a short, which is why everything after it needs protection.',
@@ -162,8 +181,8 @@ export const PARTS = {
     cat: 'Power',
     size: [2.0, 1.5, 3.1],
     ports: [
-      port('bat', 'BAT stud', 'pos', v(0, 0.55, -1.2), v(0, 0.25, -1), 'stud', {nm: {'+': 'in'}, multi: 2}),
-      port('aux', 'AUX stud', 'pos', v(0, 0.55, 1.2), v(0, 0.25, 1), 'stud', {nm: {'+': 'out'}, multi: 2}),
+      port('bat', 'BAT stud', 'pos', v(0.42, 0.55, -1.2), v(0, 0.25, -1), 'stud', {nm: {'+': 'in'}, multi: 2}),
+      port('aux', 'AUX stud', 'pos', v(-0.42, 0.55, 1.2), v(0, 0.25, 1), 'stud', {nm: {'+': 'out'}, multi: 2}),
     ],
     about:
       'The robot’s on/off switch and its last line of protection. Push the red button to cut power. Swing the black lever back in to reset.',
@@ -190,7 +209,7 @@ export const PARTS = {
     pd: true,
     can: true,
     term: true,
-    size: [4.7, 1.3, 7.6],
+    size: [4.76, 1.42, 7.58],
     ...pdp(),
     dev: {p: 'in+.+', n: 'in-.-', vmin: 6, vabs: 20, I: 0.1, rev: 'ok', boot: 0.3},
     about: '16 breaker channels: eight 40 A and eight 30 A. Two mini fuses feed the controller (10 A) and the VRM/PCM terminals (20 A).',
@@ -202,7 +221,7 @@ export const PARTS = {
     cat: 'Power',
     pd: true,
     can: false,
-    size: [4.08, 1.4, 9.21],
+    size: [4.2, 1.24, 9.27],
     ...pdp2(),
     about:
       '24 identical ATO slots, each able to carry 40 A. It has no mini-fuse slots, so controllers and sensors use 10 A ATO protection.',
@@ -242,17 +261,22 @@ export const PARTS = {
     name: 'CTRE Voltage Regulator Module',
     short: 'VRM',
     cat: 'Power',
-    size: [2.03, 0.78, 2.22],
+    size: [2.22, 0.78, 2.03],
     dev: {p: 'in.+', n: 'in.-', vmin: 5, vabs: 20, I: 0.03, rev: 'ok', boot: 0.1},
     ports: [
-      port('in', '12 V input', 'pair', v(0, 0.4, -1.08), v(0, 0.1, -1), 'weid', {nm: {'+': 'in', '-': 'gnd'}}),
+      port('in', '12 V input', 'pair', v(0, 0.8, 0.78), v(0, 0.8, 1), 'weid', {nm: {'+': 'in', '-': 'gnd'}, sp: 0.138}),
       ...[
-        ['a', '12 V / 500 mA', -0.72],
-        ['b', '12 V / 2 A', -0.24],
-        ['c', '5 V / 500 mA', 0.24],
-        ['d', '5 V / 2 A', 0.72],
-      ].map(([k, l, x]) =>
-        port(k, l, 'pair', v(x, 0.4, 1.08), v(0, 0.1, 1), 'weid', {nm: {'+': 'o' + k, '-': 'gnd'}, sp: 0.18, cls: 'vrm' + k}),
+        ['a', '12 V / 500 mA', 1, -0.291],
+        ['b', '12 V / 2 A', 1, 0.261],
+        ['c', '5 V / 500 mA', -1, -0.291],
+        ['d', '5 V / 2 A', -1, 0.261],
+      ].map(([k, l, s, z]) =>
+        port(k, l, 'pair', v(s * 0.95, 0.8, z), v(s, 0.8, 0), 'weid', {
+          nm: {'+': 'o' + k, '-': 'gnd'},
+          sp: 0.138,
+          ax: v(0, 0, -s),
+          cls: 'vrm' + k,
+        }),
       ),
     ],
     regs: [
@@ -303,19 +327,19 @@ export const PARTS = {
     dev: {p: 'pwr.+', n: 'pwr.-', vmin: 5, vabs: 35, I: 1.0, rev: 'ok', boot: 4},
     brown: 6.3,
     ports: [
-      port('pwr', 'PWR/BRIDGE', 'pair', v(-1.55, 0.95, -1.0), v(0, 1, -0.3), 'microfit', {sp: 0.16}),
+      port('pwr', 'PWR/BRIDGE', 'pair', v(-1.46, 0.95, -1.06), v(0, 1, -0.3), 'microfit', {sp: 0.16}),
       ...[0, 1, 2, 3, 4].map((i) =>
-        port('can' + i, `CAN S${i}`, 'can', v(0.05 + i * 0.44, 0.95, -1.1), v(0, 1, -0.3), 'sl', {bus: true, sp: 0.1}),
+        port('can' + i, `CAN S${i}`, 'can', v(-0.21 + i * 0.54, 0.95, -1.1), v(0, 1, -0.3), 'sl', {bus: true, sp: 0.1}),
       ),
       ...[0, 1, 2, 3, 4, 5].map((i) =>
-        port('io' + i, `Smart I/O ${i}`, 'io', v(-1.55 + i * 0.33, 0.95, 1.05), v(0, 1, 0.3), 'sl', {
+        port('io' + i, `Smart I/O ${i}`, 'io', v(-1.86 + i * 0.29, 0.95, 1.08), v(0, 1, 0.3), 'sl', {
           sp: 0.1,
           ax: v(0, 0, 1),
           nm: {S: 'io' + i, '3V': '3v3', G: 'g'},
         }),
       ),
-      ...[0, 1, 2, 3].map((i) => port('usb' + i, `USB ${i}`, 'usbh', v(0.75 + i * 0.4, 1.0, 0.8), v(0, 1, 0.2), 'usba')),
-      port('eth', 'Ethernet', 'eth', v(2.25, 1.0, -0.45), v(0.4, 1, 0), 'rj45'),
+      ...[0, 1, 2, 3].map((i) => port('usb' + i, `USB ${i}`, 'usbh', v(0.4 + i * 0.4, 1.08, 0.86), v(0, 1, 0.2), 'usba')),
+      port('eth', 'Ethernet', 'eth', v(2.12, 1.1, -0.27), v(0.4, 1, 0), 'rj45'),
     ],
     about:
       'The 2027 robot controller. Five separate CAN FD buses, each with a 120 Ω terminator built in. Input range 5 to 26 V, with reverse-polarity protection.',
@@ -335,18 +359,18 @@ export const PARTS = {
     brown: 6.75,
     pullup: true,
     ports: [
-      port('pwr', 'Power input', 'pair', v(-2.0, 0.7, -2.8), v(0, 0.1, -1), 'screw', {}),
-      port('can0', 'CAN', 'can', v(-0.9, 0.7, -2.8), v(0, 0.1, -1), 'weid', {bus: true, sp: 0.16}),
+      port('pwr', 'Power input', 'pair', v(-1.63, 1.08, -2.82), v(0, 0.1, -1), 'screw', {}),
+      port('can0', 'CAN', 'can', v(-2.88, 1.06, -2.05), v(-1, 0.1, 0), 'weid', {bus: true, sp: 0.18, ax: v(0, 0, 1)}),
       ...[0, 1, 2, 3].map((i) =>
-        port('io' + i, `DIO ${i}`, 'io', v(-2.85, 1.0, -0.9 + i * 0.4), v(-1, 0.4, 0), 'sl', {
+        port('io' + i, `DIO ${i}`, 'io', v(-2.54, 1.18, -0.72 + i * 0.305), v(-0.5, 1, 0), 'sl', {
           sp: 0.1,
-          ax: v(0, 1, 0),
+          ax: v(1, 0, 0),
           nm: {S: 'io' + i, '3V': '5v', G: 'g'},
           awg: [28, 20],
         }),
       ),
-      ...[0, 1].map((i) => port('usb' + i, `USB ${i}`, 'usbh', v(0.5 + i * 0.7, 0.8, -2.8), v(0, 0.1, -1), 'usba')),
-      port('eth', 'Ethernet', 'eth', v(2.1, 0.8, -2.8), v(0, 0.1, -1), 'rj45'),
+      ...[0, 1].map((i) => port('usb' + i, `USB ${i}`, 'usbh', v(0.06, 0.8 + i * 0.34, -2.82), v(0, 0.1, -1), 'usba')),
+      port('eth', 'Ethernet', 'eth', v(0.86, 0.95, -2.82), v(0, 0.1, -1), 'rj45'),
     ],
     about:
       'The controller used up to 2026. One CAN bus with a built-in terminator. Its digital inputs have pull-ups, so NPN sensors suit it.',
@@ -359,11 +383,11 @@ export const PARTS = {
     size: [3.03, 1.2, 4.55],
     dev: {p: 'pwr.+', n: 'pwr.-', vmin: 6, vabs: 30, I: 0.8, rev: 'burn', boot: 5},
     ports: [
-      port('pwr', '12 V input', 'pair', v(-0.95, 0.5, 2.3), v(0, 0, 1), 'weid', {sp: 0.18}),
-      port('rio', 'RIO port', 'eth', v(-0.25, 0.5, 2.3), v(0, 0, 1), 'rj45'),
-      port('ds', 'DS port', 'eth', v(0.35, 0.5, 2.3), v(0, 0, 1), 'rj45'),
-      port('aux1', 'AUX 1', 'eth', v(-0.4, 0.5, -2.3), v(0, 0, -1), 'rj45'),
-      port('aux2', 'AUX 2', 'eth', v(0.4, 0.5, -2.3), v(0, 0, -1), 'rj45'),
+      port('pwr', '12 V input', 'pair', v(1.02, 0.5, 2.33), v(0, 0, 1), 'weid', {sp: 0.18}),
+      port('rio', 'RIO port', 'eth', v(0.15, 0.5, 2.3), v(0, 0, 1), 'rj45'),
+      port('ds', 'DS port', 'eth', v(0.75, 0.5, -2.3), v(0, 0, -1), 'rj45'),
+      port('aux1', 'AUX 1', 'eth', v(-0.05, 0.5, -2.3), v(0, 0, -1), 'rj45'),
+      port('aux2', 'AUX 2', 'eth', v(-0.72, 0.5, 2.3), v(0, 0, 1), 'rj45'),
     ],
     about:
       'Links the robot to the field on 6 GHz. Power it from a 10 A channel on the 12 V terminals, from passive PoE on the RIO port, or both.',
@@ -376,15 +400,15 @@ export const PARTS = {
     name: 'CTRE CANivore',
     short: 'CANivore',
     cat: 'Control',
-    size: [1.9, 0.6, 1.5],
+    size: [1.56, 0.76, 2.2],
     usbPowered: true,
     term: true,
     canHost: true,
     dev: {p: 'pwr.+', n: 'pwr.-', vmin: 5.2, vabs: 30, I: 0.1, rev: 'burn', boot: 0.8},
     ports: [
-      port('usb', 'USB-C to controller', 'usbd', v(-0.95, 0.3, 0), v(-1, 0, 0), 'usbc'),
-      port('pwr', 'V+ / V− (optional)', 'pair', v(0.95, 0.3, -0.35), v(1, 0, 0), 'weid', {sp: 0.16, ax: v(0, 0, 1)}),
-      port('can0', 'CAN FD', 'can', v(0.95, 0.3, 0.35), v(1, 0, 0), 'weid', {bus: true, sp: 0.16, ax: v(0, 0, 1)}),
+      port('usb', 'USB-C to controller', 'usbd', v(0, 0.35, -1.1), v(0, 0, -1), 'usbc'),
+      port('pwr', 'V+ / V− (optional)', 'pair', v(-0.138, 0.28, 1.11), v(0, 0, 1), 'weid', {sp: 0.138, mk: v(-0.16, 0.05, 0.14)}),
+      port('can0', 'CAN FD', 'can', v(0.138, 0.28, 1.11), v(0, 0, 1), 'weid', {bus: true, sp: 0.138, mk: v(0.16, 0.05, 0.14)}),
     ],
     about:
       'Adds a CAN FD bus over USB. Teams used it for swerve on the roboRIO. SystemCore already has five buses, so you rarely need it in 2027.',
@@ -425,7 +449,7 @@ export const PARTS = {
     can: true,
     size: [1.1, 0.5, 1.1],
     dev: ctreSense(0.05),
-    ports: [port('pwr', 'Power leads', 'pair', v(0, 0.2, -0.62), v(0, 0, -1), 'lead', {sp: 0.14}), ...canPorts(0.62, 0.28)],
+    ports: [port('pwr', 'Power leads', 'pair', v(0, 0.2, 0.62), v(0, 0, 1), 'lead', {sp: 0.14}), ...canPorts(0.62, 0.3)],
     about: 'Absolute magnetic encoder. It reads a magnet on the shaft, so the robot knows a wheel or arm angle the moment it powers up.',
     tips: ['Rapid bright green: CAN good and magnet in range.', 'Uses about 50 mA, so several can share one fused channel.'],
   },
@@ -434,25 +458,43 @@ export const PARTS = {
     short: 'CANrange',
     cat: 'Sensors',
     can: true,
-    size: [1.3, 0.45, 1.3],
+    size: [1.36, 0.71, 1.45],
     dev: ctreSense(0.06),
-    ports: [port('pwr', 'V+ / V−', 'pair', v(0, 0.2, -0.7), v(0, 0, -1), 'lead', {sp: 0.14}), ...canPorts(0.7, 0.32)],
+    ports: [
+      port('pwr', 'V+ / V−', 'pair', v(-0.138, 0.375, 0.71), v(0, 0, 1), 'weid', {sp: 0.138, mk: v(-0.2, 0.05, 0.14)}),
+      port('can1', 'CAN in', 'can', v(0.138, 0.375, 0.71), v(0, 0, 1), 'weid', {nm: {H: 'H', L: 'L'}, sp: 0.138, mk: v(0.02, 0.3, 0.1)}),
+      port('can2', 'CAN out (Y-lead)', 'can', v(0.5, 0.2, 1.08), v(0, 0, 1), 'lead', {nm: {H: 'H', L: 'L'}, sp: 0.1, mk: v(0.1, 0, 0.16)}),
+    ],
     about: 'Time-of-flight distance sensor on CAN. Good for spotting a game piece or measuring how far a slide has moved.',
-    tips: ['Alternating green: something is inside the detection threshold. Alternating orange: nothing is.'],
+    tips: [
+      'Alternating green: something is inside the detection threshold. Alternating orange: nothing is.',
+      'It has one pair of CAN terminals. To carry on to the next device use a soldered Y-lead, never two wires in one terminal.',
+    ],
   },
   candi: {
     name: 'CTRE CANdi',
     short: 'CANdi',
     cat: 'Sensors',
     can: true,
-    size: [1.5, 0.45, 1.3],
+    size: [2.43, 0.74, 1.06],
     dev: ctreSense(0.06),
     pullup: true,
     ports: [
-      port('pwr', 'V+ / V−', 'pair', v(0, 0.2, -0.7), v(0, 0, -1), 'lead', {sp: 0.14}),
-      ...canPorts(0.7, 0.4),
-      port('s1', 'S1 input', 'sig', v(0.8, 0.2, -0.25), v(1, 0, 0), 'lead', {nm: {S: 's1'}}),
-      port('s2', 'S2 input', 'sig', v(0.8, 0.2, 0.25), v(1, 0, 0), 'lead', {nm: {S: 's2'}}),
+      port('pwr', 'V+ / V−', 'pair', v(-1.16, 0.29, 0), v(-1, 0, 0), 'weid', {sp: 0.69, ax: v(0, 0, 1), mk: v(-0.42, 0.16, 0)}),
+      port('can1', 'CAN in', 'can', v(-1.16, 0.29, -0.138), v(-1, 0, 0), 'weid', {
+        nm: {H: 'H', L: 'L'},
+        sp: 0.138,
+        ax: v(0, 0, -1),
+        mk: v(-0.1, 0.08, -0.16),
+      }),
+      port('can2', 'CAN out', 'can', v(-1.16, 0.29, 0.138), v(-1, 0, 0), 'weid', {
+        nm: {H: 'H', L: 'L'},
+        sp: 0.138,
+        ax: v(0, 0, -1),
+        mk: v(-0.1, 0.08, 0.16),
+      }),
+      port('s1', 'S1 input', 'sig', v(1.16, 0.29, -0.069), v(1, 0, 0), 'weid', {nm: {S: 's1'}, mk: v(0.12, 0.08, -0.16)}),
+      port('s2', 'S2 input', 'sig', v(1.16, 0.29, 0.069), v(1, 0, 0), 'weid', {nm: {S: 's2'}, mk: v(0.12, 0.08, 0.16)}),
     ],
     about: 'Puts two digital signals, or one PWM or quadrature encoder, onto the CAN bus. Handy for beam breaks far from the controller.',
     tips: ['Set the input pull direction in Tuner X. The simulator assumes pull-up, which suits NPN sensors.'],
@@ -462,13 +504,14 @@ export const PARTS = {
     short: 'CANdle',
     cat: 'Sensors',
     can: true,
-    size: [1.9, 0.5, 1.5],
+    size: [2.7, 0.66, 1.0],
     dev: {...ctreSense(0.1), vabs: 30},
     regs: [{o: 'o', V: 5, lim: 6}],
     ports: [
-      port('pwr', 'Power leads', 'pair', v(-0.95, 0.25, 0), v(-1, 0, 0), 'lead', {sp: 0.14, ax: v(0, 0, 1), nm: {'+': 'in', '-': 'gnd'}}),
-      ...canPorts(0.8, 0.4),
-      port('led', '5 V LED output', 'led', v(0.95, 0.25, 0), v(1, 0, 0), 'lead', {
+      port('pwr', 'Power leads', 'pair', v(-1.52, 0.1, -0.3), v(-1, 0, 0), 'lead', {sp: 0.14, ax: v(0, 0, 1), nm: {'+': 'in', '-': 'gnd'}}),
+      port('can1', 'CAN in', 'can', v(-1.52, 0.1, 0.3), v(-1, 0, 0), 'lead', {nm: {H: 'H', L: 'L'}, sp: 0.14, ax: v(0, 0, 1)}),
+      port('can2', 'CAN out (Y-lead)', 'can', v(-0.95, 0.1, 0.83), v(0, 0, 1), 'lead', {nm: {H: 'H', L: 'L'}, sp: 0.1}),
+      port('led', '5 V LED output', 'led', v(1.52, 0.1, 0), v(1, 0, 0), 'lead', {
         sp: 0.13,
         ax: v(0, 0, 1),
         nm: {'5V': 'o', G: 'gnd', D: 'd'},
@@ -494,7 +537,8 @@ export const PARTS = {
     size: [0.35, 0.9, 0.55],
     dev: {p: 'pwr.+', n: 'pwr.-', vmin: 9, vabs: 30, I: 0.02, rev: 'ok', boot: 0},
     ports: [port('pwr', 'Brown + / Blue −', 'pair', v(0, 0.12, -0.3), v(0, 0, -1), 'lead', {sp: 0.1})],
-    about: 'Through-beam emitter, modelled on the slim Autonics BTS type. It only sends light. 12 to 24 V DC, about 20 mA.',
+    about:
+      'Through-beam emitter, modelled on the flat Autonics BTF1M type (15.8 × 13 × 3.7 mm). It only sends light. 12 to 24 V DC, about 20 mA.',
     tips: ['Brown is +, blue is 0 V. It has no signal wire.'],
   },
   beamRx: {

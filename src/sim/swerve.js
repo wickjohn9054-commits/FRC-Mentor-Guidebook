@@ -1,7 +1,7 @@
 // Swerve module geometry for the MK4i, MK4n, MK5i and MK5n. Footprint, wheel width, motor layout and steering
 // drive follow the published specs. The gear train is simplified so learners can see what turns what.
 import * as THREE from 'three';
-import {Kit, materials} from './models.js';
+import {Kit, materials} from './kit.js';
 import {MODULES, modulePlan} from './data.js';
 
 const TAU = Math.PI * 2;

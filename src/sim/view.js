@@ -395,7 +395,7 @@ export class View {
     for (const s of p.def.slots) {
       const h = new THREE.Group();
       h.position.set(...s.pos);
-      if (s.type === 'atm' && p.def.pd && p.type !== 'pdh') h.rotation.y = 0;
+      if (s.ang) h.rotation.y = s.ang;
       if (p.type === 'mpm') h.rotation.y = Math.PI / 2;
       const hit = new THREE.Mesh(
         new THREE.BoxGeometry(s.type === 'ato' ? 0.9 : 0.55, 0.6, s.type === 'ato' ? 0.4 : 0.36),
@@ -455,7 +455,7 @@ export class View {
       }
       q.fuse = null;
       if (f) {
-        q.fuse = fuseMesh(f);
+        q.fuse = fuseMesh(f, s.big);
         q.fuse.traverse((m) => {
           if (m.isMesh) {
             m.userData.mat0 = m.material;
@@ -863,7 +863,13 @@ export class View {
     this.marks.forEach((m, i) => {
       if (!this.pv.has(m.ref.p)) return;
       const P = this.portWorld(m.ref);
-      m.w = P.pos.addScaledVector(P.dir, 0.12);
+      // Ports whose pins interleave carry their own marker offset, so each stays easy to tap
+      m.w = P.q.mk
+        ? tmp
+            .set(...P.q.pos.map((v, j) => v + P.q.mk[j]))
+            .applyMatrix4(this.pv.get(m.ref.p).group.matrixWorld)
+            .clone()
+        : P.pos.addScaledVector(P.dir, 0.12);
       a.position.setXYZ(i, m.w.x, m.w.y, m.w.z);
       a.size.setX(i, m.s * (m.pulse ? 1 + 0.25 * Math.sin(this.t * 6) : 1));
     });
@@ -1194,9 +1200,9 @@ export class View {
         if (s !== b.dispV) {
           b.dispV = s;
           const g = b.dispC.getContext('2d');
-          g.fillStyle = '#070a0d';
+          g.fillStyle = '#000';
           g.fillRect(0, 0, 192, 88);
-          g.fillStyle = '#ff4433';
+          g.fillStyle = '#f4f0a0';
           g.font = '700 70px "JetBrains Mono",monospace';
           g.textAlign = 'center';
           g.fillText(s, 96, 68);

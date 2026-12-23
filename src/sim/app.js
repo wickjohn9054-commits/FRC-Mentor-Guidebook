@@ -713,7 +713,9 @@ export function mount(host, {start} = {}) {
   function padHelp(real) {
     const map = isSwerve()
       ? ['Left stick: drive', 'Right stick: turn', 'RT: full speed', 'Y: back to start']
-      : ['Left stick', 'Right stick', 'Triggers'].flatMap((n, i) => (sticks[i] ? [`${n}: ${sticks[i].name.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}`] : []));
+      : ['Left stick', 'Right stick', 'Triggers'].flatMap((n, i) =>
+          sticks[i] ? [`${n}: ${sticks[i].name.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}`] : [],
+        );
     return h(
       'div',
       {cls: 'fs-padtx'},

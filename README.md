@@ -30,7 +30,7 @@ GitHub Pages on a **private** repository needs a paid GitHub plan. On a free acc
 | Every resource link | `src/data/resources.js`: one line per resource, tagged with topics and training blocks. Add a line and it appears in the library and on every block page it's tagged for |
 | LearnFRC video list | `LEARNFRC` in `src/data/resources.js` |
 | Components | `src/components/`: `Video` (click-to-play YouTube, playlist or Vimeo), `Embed` (Drive, Slides, Docs), `Resources` and `ResourceLibrary`, `VideoLibrary`, `Gate` (checklist saved per browser), `Quiz`, `Ask` / `Analogy` / `TeachBack` boxes, `PidLab` (interactive flywheel tuner) |
-| Wiring simulator | `src/pages/wiring-sim.js` and `src/sim/`: `parts.js` (parts and ports), `scenes.js` (lessons, burn labs, faults), `engine.js` (electrical model), `models.js` / `mechs.js` / `view.js` (3D), `app.js` (controls). Run `npm run check:sim` after changing any of them |
+| Wiring simulator | `src/pages/wiring-sim.js` and `src/sim/`: `parts.js` (parts and ports), `scenes.js` (lessons, burn labs, faults), `engine.js` (electrical model), `models.js` / `mechs.js` / `swerve.js` / `view.js` (3D), `env.js` / `fx.js` (lighting and shading), `pad.js` (gamepad), `app.js` (controls). Run `npm run check:sim` after changing any of them |
 | Styles | `src/css/custom.css` (TIS navy, cyan and yellow) |
 | Home page | `src/pages/index.js` |
 

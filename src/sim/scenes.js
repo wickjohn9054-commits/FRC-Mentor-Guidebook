@@ -1,10 +1,11 @@
 // Lessons, experiments and the fault lab. Each scene is a function of the chosen power hub and controller.
 import {inspect} from './engine.js';
-import {minGauge} from './data.js';
+import {minGauge, MODULES, modulePlan} from './data.js';
 
 const R = Math.PI / 180;
 const up = [-90 * R, 0, 0]; // motor shaft pointing down
-export const DEFAULT_OPT = {pd: 'pdh', ctrl: 'systemcore'};
+const down = [90 * R, 0, 0]; // motor shaft pointing up, terminals underneath
+export const DEFAULT_OPT = {pd: 'pdh', ctrl: 'systemcore', module: 'mk5n', ratio: 1, dm: 'x60', sm: 'x44'};
 
 // ── shared layout ─────────────────────────────────────────────
 function core(o, at = {}) {
@@ -101,6 +102,11 @@ export const SCENES = {
     mins: 25,
     blurb: 'Four modules: eight Krakens and four CANcoders on two CAN buses.',
     make: (o) => {
+      const mod = MODULES[o.module] || MODULES.mk5n,
+        plan = modulePlan(o.module, o.sm),
+        drive = Object.values(mod.drive)[o.ratio] || Object.values(mod.drive)[1],
+        at = ([a, b], y, x, z) => [x * a, y, z * b],
+        nm = (t) => t.toUpperCase();
       const mods = [
           ['FL', -1, -1],
           ['FR', 1, -1],
@@ -111,12 +117,12 @@ export const SCENES = {
         mechs = [];
       mods.forEach(([n, x, z], i) => {
         parts.push(
-          ['x60', 'd' + n, {name: `${n} drive X60`, pos: [x * 13.1, 5.7, z * 10.2], rot: up, canId: i * 2 + 1, structure: true}],
-          ['x44', 's' + n, {name: `${n} steer X44`, pos: [x * 10.6, 5.7, z * 13.0], rot: up, canId: i * 2 + 2, structure: true}],
+          [o.dm, 'd' + n, {name: `${n} drive ${nm(o.dm)}`, pos: at(plan.drive, 3.1, x, z), rot: down, canId: i * 2 + 1, structure: true}],
+          [o.sm, 's' + n, {name: `${n} steer ${nm(o.sm)}`, pos: at(plan.steer, 3.1, x, z), rot: down, canId: i * 2 + 2, structure: true}],
           [
             'cancoder',
             'c' + n,
-            {name: `${n} CANcoder`, pos: [x * 13.0, 4.15, z * 13.0], canId: i + 1, rot: [0, z > 0 ? Math.PI : 0, 0], structure: true},
+            {name: `${n} CANcoder`, pos: at(plan.wheel, 5.62, x, z), canId: i + 1, rot: [0, z > 0 ? Math.PI : 0, 0], structure: true},
           ],
         );
         mechs.push({
@@ -125,24 +131,26 @@ export const SCENES = {
           type: 'swerveSteer',
           motors: ['s' + n],
           sensor: 'c' + n,
-          ratio: 360 / 60,
+          ratio: 360 / mod.steer,
           min: -1e9,
           max: 1e9,
           free: true,
           load: 0.03,
-          at: [x * 12.2, z * 12.2],
+          kind: o.module,
+          sm: o.sm,
+          at: [x * plan.wheel[0], z * plan.wheel[1]],
         });
         mechs.push({
           id: 'drive' + n,
           name: `${n} drive`,
           type: 'swerveDrive',
           motors: ['d' + n],
-          ratio: 360 / 6.5,
+          ratio: 360 / drive,
           min: -1e9,
           max: 1e9,
           free: true,
           load: 0.08,
-          at: [x * 12.2, z * 12.2],
+          at: [x * plan.wheel[0], z * plan.wheel[1]],
           steer: 'steer' + n,
         });
       });
@@ -187,7 +195,9 @@ export const SCENES = {
               : 'With one CAN bus, all twelve devices sit on one chain. A single break takes out everything after it.',
             {links: can.links, repeat: true},
           ),
-          ...finish('Enable, then use Drive and Steer. Without its CANcoder a module cannot know which way its wheel points.'),
+          ...finish(
+            'Enable, then open the gamepad: left stick drives, right stick turns. Without its CANcoder a module cannot know which way its wheel points.',
+          ),
         ],
       };
     },

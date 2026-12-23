@@ -202,3 +202,51 @@ export const CABLES = {
   eth: {name: 'Ethernet cable', colors: ['#2673d9'], kind: 'data'},
   usb: {name: 'USB cable', colors: ['#24272e'], kind: 'data'},
 };
+
+// Swerve modules by Swerve Drive Specialties. Ratios from the YAGSL reference table, sizes in inches.
+// inside: footprint inside the frame rails. tread: wheel width.
+export const MODULES = {
+  mk4i: {
+    name: 'MK4i',
+    steer: 150 / 7,
+    drive: {L1: 8.1429, L2: 6.746, L3: 6.1224},
+    inside: [6.48, 6.48],
+    tread: 1.5,
+    belt: true,
+    note: 'Square module. Its motors are flipped to sit low beside the wheel, and a belt helps turn it.',
+  },
+  mk4n: {
+    name: 'MK4n',
+    steer: 18.75,
+    drive: {'L1+': 7.125, 'L2+': 5.9028, 'L3+': 5.3571},
+    inside: [4, 8],
+    tread: 1.5,
+    narrow: true,
+    note: 'Only 4 in wide inside the frame, which leaves room for a wide intake. Left and right modules are mirrored.',
+  },
+  mk5i: {
+    name: 'MK5i',
+    steer: 26,
+    drive: {R1: 7.03, R2: 6.03, R3: 5.27},
+    inside: [6.45, 6.45],
+    tread: 2.25,
+    note: 'Square module with a wider wheel for more grip. Steering is all gears, no belt.',
+  },
+  mk5n: {
+    name: 'MK5n',
+    steer: 287 / 11,
+    drive: {R1: 7.03, R2: 6.03, R3: 5.27},
+    inside: [4, 6.5],
+    tread: 2.25,
+    narrow: true,
+    note: 'The narrow MK5: 4 in wide inside the frame, with the wide wheel and all-gear steering.',
+  },
+};
+// Where each piece sits in the front-right corner, as distance right and back from the robot centre
+export function modulePlan(kind, steerMotor = 'x44') {
+  const m = MODULES[kind],
+    big = steerMotor === 'x60',
+    wheel = m.tread > 2 ? [11.45, 11.45] : [11.5, 11.5];
+  if (!m.narrow) return {wheel, drive: [12.45, 8.2], steer: big ? [8.2, 12.45] : [8.45, 12.4]};
+  return {wheel, drive: [12.5, kind === 'mk5n' ? 8.1 : 8.05], steer: big ? [10.95, 6.0] : [10.55, kind === 'mk5n' ? 7.15 : 6.9]};
+}

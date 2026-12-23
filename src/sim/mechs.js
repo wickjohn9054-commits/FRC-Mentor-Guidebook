@@ -1,6 +1,7 @@
 // Mechanism structures: frames, elevators, turrets. Each builder returns moving nodes and an update function.
 import * as THREE from 'three';
 import {Kit, materials} from './models.js';
+import {buildModule} from './swerve.js';
 
 const rad = Math.PI / 180;
 const grp = (parent, x, y, z) => {
@@ -40,51 +41,14 @@ export function buildFrame(root, kind) {
       k.tile(29.5, 2, 1, M.tube, 0, 1, s * 14.25);
       k.tile(1, 2, 27.5, M.tube, s * 14.25, 1, 0);
     }
-    for (const s of [-1, 1]) k.tile(1, 1, 27.5, M.tube, s * 9.2, -0.65, 0);
+    // Bumper-height cross rails, gussets and rivets
+    for (const s of [-1, 1]) k.tile(1, 1, 27.5, M.tube, s * 7.2, -0.65, 0);
     root.add(k.done());
   }
 }
 
 export const MECH = {
-  swerveSteer(root, m, reg) {
-    const M = materials(),
-      k = new Kit(),
-      [x, z] = m.at,
-      sx = Math.sign(x),
-      sz = Math.sign(z);
-    k.box(5.4, 0.25, 5.4, M.alu, x - sx * 0.1, 3.95, z - sz * 0.1, 0.12);
-    k.box(5.4, 0.25, 5.4, M.alu, x - sx * 0.1, 2.15, z - sz * 0.1, 0.12);
-    for (const a of [-1, 1]) for (const b of [-1, 1]) k.cyl(0.2, 1.6, M.anod, x - sx * 0.1 + a * 2.3, 3.05, z - sz * 0.1 + b * 2.3);
-    gear(k, 1.9, 0.35, M.steel, x, 2.75, z);
-    gear(k, 0.5, 0.35, M.brass, x - sx * 1.6, 2.75, z + sz * 0.8, 'y', 14);
-    root.add(k.done());
-    const g = grp(root, x, 0, z),
-      q = new Kit();
-    q.cyl(1.35, 0.5, M.anod, 0, 1.85, 0);
-    for (const s of [-1, 1]) q.box(0.22, 3.2, 1.6, M.alu, s * 0.95, 0.5, 0, 0.08);
-    q.cyl(0.2, 2.3, M.steel, 0, -0.5, 0, 'x');
-    g.add(q.done());
-    const w = grp(g, 0, -0.5, 0),
-      r = new Kit();
-    r.cyl(2, 1.4, M.tread, 0, 0, 0, 'x', 2, 48);
-    r.cyl(1.55, 1.46, M.anod, 0, 0, 0, 'x', 1.55, 40);
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * 6.283;
-      r.cyl(0.3, 1.5, M.hole, 0, Math.cos(a) * 1.0, Math.sin(a) * 1.0, 'x', 0.3, 16);
-    }
-    for (let i = 0; i < 20; i++) {
-      const a = (i / 20) * 6.283;
-      r.box(1.42, 0.06, 0.12, M.rubber, 0, Math.cos(a) * 1.99, Math.sin(a) * 1.99, 0, a);
-    }
-    w.add(r.done());
-    reg.wheels[m.id] = w;
-    return {
-      node: g,
-      update: (p) => {
-        g.rotation.y = p * rad;
-      },
-    };
-  },
+  swerveSteer: buildModule,
   swerveDrive(root, m, reg) {
     return {
       update: (p) => {

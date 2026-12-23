@@ -2,7 +2,7 @@
 import {Sim, inspect} from './engine.js';
 import {View} from './view.js';
 import {PARTS, CATS} from './parts.js';
-import {AWG, GAUGES, WIRE_TYPES, FUSES, FAMILIES, CONN, CABLES, fuseName, fuseKey, minGauge} from './data.js';
+import {AWG, GAUGES, WIRE_TYPES, FUSES, FAMILIES, CONN, CABLES, MODULES, fuseName, fuseKey, minGauge} from './data.js';
 import {
   SCENES,
   EXPERIMENTS,
@@ -18,6 +18,7 @@ import {
   faultFixed,
 } from './scenes.js';
 import {Sound} from './sound.js';
+import {Pad, emptyPad, readGamepad} from './pad.js';
 import css from './style.js';
 
 const h = (tag, a, ...kids) => {
@@ -52,6 +53,7 @@ const I = {
   mute: 'M4 9v6h4l5 4V5L8 9zM17 10l4 4M21 10l-4 4',
   gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.5 1.5M16.2 16.2l1.5 1.5M17.7 6.3l-1.5 1.5M7.8 16.2l-1.5 1.5',
   up: 'M6 15l6-6 6 6',
+  pad: 'M7 7h10a5 5 0 0 1 4.6 7l-1.3 3.2a2 2 0 0 1-3.4.5L15 15H9l-1.9 2.7a2 2 0 0 1-3.4-.5L2.4 14A5 5 0 0 1 7 7zM7.5 9.5v3M6 11h3M15.5 10h.01M17.5 12h.01',
 };
 const KIND = {
   pair: '#ff5447',
@@ -178,8 +180,9 @@ export function mount(host, {start} = {}) {
     drive = h('div', {cls: 'fs-drive'}),
     tools = h('div', {cls: 'fs-tools', role: 'toolbar', 'aria-label': 'Tools'}),
     heat = h('div', {cls: 'fs-heat', hidden: true}, h('div'), h('span', {}, h('i', {}, '25 °C'), h('i', {}, '105'), h('i', {}, '260+'))),
+    padEl = h('div', {cls: 'fs-pad', hidden: true}),
     rp = h('div', {cls: 'fs-replay', hidden: true}, h('span', {}, 'Replay'));
-  const stage = h('div', {cls: 'fs-stage'}, gl, labs, rp, heat, toasts, drive, tray, tools);
+  const stage = h('div', {cls: 'fs-stage'}, gl, labs, rp, heat, drive, padEl, tray, toasts, tools);
   root.append(top, side, stage);
   host.append(root);
   try {
@@ -301,6 +304,7 @@ export function mount(host, {start} = {}) {
     open = 0;
     picker.value = id;
     if (id === 'sandbox' && saved0()) restore(saved0());
+    if (!padEl.hidden) togglePad(false);
     view.load(scene);
     setTool('look');
     tab = o.tab || (id === 'sandbox' ? 'part' : 'learn');
@@ -700,8 +704,104 @@ export function mount(host, {start} = {}) {
   };
   addEventListener('keydown', key);
 
+  // ── gamepad ─────────────────────────────────────────────────
+  let pad = null,
+    padIdle = true,
+    padWas = emptyPad().b,
+    sticks = [];
+  const isSwerve = () => sim.mechs.some((x) => x.type === 'swerveDrive');
+  function padHelp(real) {
+    const map = isSwerve()
+      ? ['Left stick: drive', 'Right stick: turn', 'RT: full speed', 'Y: back to start']
+      : ['Left stick', 'Right stick', 'Triggers'].flatMap((n, i) => (sticks[i] ? [`${n}: ${sticks[i].name.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}`] : []));
+    return h(
+      'div',
+      {cls: 'fs-padtx'},
+      h('b', {}, real ? 'Your controller is connected' : 'Drag the sticks, or plug in a USB controller'),
+      h('span', {}, [...map, 'Menu: enable', 'View: disable'].join(' · ')),
+    );
+  }
+  let padTx = null;
+  function togglePad(on = padEl.hidden) {
+    padEl.hidden = !on;
+    root.classList.toggle('padon', on);
+    if (on && !pad) {
+      const v = h('div', {cls: 'fs-padv'});
+      padEl.append(
+        v,
+        btn('×', () => togglePad(false), 'fs-padx', {'aria-label': 'Close the gamepad'}),
+      );
+      pad = new Pad(v);
+    }
+    if (on) {
+      padTx?.remove();
+      padEl.append((padTx = padHelp(!!readGamepad())));
+      pad.size();
+    } else if (pad) {
+      pad.touch = emptyPad();
+      padStep(emptyPad());
+    }
+    driveBar();
+  }
+  // Join the on-screen pad with a real one, then drive whatever this robot has
+  function padRead() {
+    const real = readGamepad(),
+      t = pad && !padEl.hidden ? pad.touch : null;
+    if (!real && !t) return null;
+    const s = emptyPad();
+    for (let i = 0; i < 4; i++) s.ax[i] = Math.abs(real?.ax[i] || 0) > Math.abs(t?.ax[i] || 0) ? real.ax[i] : t?.ax[i] || 0;
+    for (const k in s.b) s.b[k] = Math.max(real?.b[k] || 0, t?.b[k] || 0);
+    s.real = !!real;
+    return s;
+  }
+  let padReal = false;
+  function padStep(s) {
+    if (!s) return;
+    if (s.real !== undefined && s.real !== padReal) {
+      padReal = s.real;
+      if (padReal && padEl.hidden) togglePad(true);
+      else if (padTx) {
+        const n = padHelp(padReal);
+        padTx.replaceWith(n);
+        padTx = n;
+      }
+    }
+    const hit = (k) => s.b[k] > 0.5 && !(padWas[k] > 0.5);
+    if (hit('menu') && !sim.enabled) enable(true);
+    if (hit('view') && sim.enabled) enable(false);
+    if (hit('Y') && isSwerve()) sim.pose = [0, 0, 0];
+    if (hit('B') && [...sim.parts.values()].some((p) => p.def.beam || p.type === 'canrange')) {
+      sim.blocked = !sim.blocked;
+      driveBar();
+    }
+    padWas = s.b;
+    // Squared response gives fine control near the centre
+    const soft = (v) => Math.sign(v) * v * v,
+      ax = s.ax.map((v) => (Math.abs(v) < 0.06 ? 0 : v)),
+      trig = s.b.RT - s.b.LT,
+      active = ax.some(Boolean) || Math.abs(trig) > 0.05;
+    if (active && !sim.enabled && !flags.hint) {
+      flags.hint = true;
+      say('The robot is disabled', 'Press Menu on the gamepad or tap Enable first.');
+    }
+    if (isSwerve()) {
+      const move = ax.some(Boolean),
+        m = Math.hypot(ax[0], ax[1]),
+        g = 0.55 + 0.45 * s.b.RT;
+      if (move) sim.stick = {x: ax[0] * m * g, z: ax[1] * m * g, w: -soft(ax[2]) * 0.7 * g};
+      else if (sim.stick) {
+        sim.stick = null;
+        for (const {d, s: t} of sim.modules()) for (const id of [...d.motors, ...t.motors]) sim.cmd[id] = 0;
+      }
+    } else if (active || !padIdle) {
+      [-soft(ax[1]), -soft(ax[3]), trig].forEach((v, i) => sticks[i]?.set(v));
+    }
+    padIdle = !active;
+    if (pad && !padEl.hidden) pad.show(s, sim.enabled);
+  }
+
   // ── driver controls ─────────────────────────────────────────
-  let mainB, enB;
+  let mainB, enB, spd;
   function power(on) {
     const b = main();
     if (!b) return;
@@ -733,7 +833,19 @@ export function mount(host, {start} = {}) {
     const m = main();
     mainB = h('button', {cls: 'fs-sw main', onclick: () => power(!main().st.lever)});
     enB = h('button', {cls: 'fs-sw en', onclick: () => enable(!sim.enabled)});
-    const out = [m && mainB, sim.ctrl() && enB];
+    const motors = [...sim.parts.values()].some((p) => p.def.motor);
+    const out = [
+      m && mainB,
+      sim.ctrl() && enB,
+      motors &&
+        h(
+          'button',
+          {cls: 'fs-sw pad' + (padEl.hidden ? '' : ' on'), 'aria-pressed': String(!padEl.hidden), onclick: () => togglePad()},
+          svg(I.pad),
+          'Gamepad',
+        ),
+    ];
+    sticks = [];
     const slider = (name, ids, max = 1) => {
       const o = h('output', {}, '0%'),
         i = h('input', {
@@ -761,6 +873,16 @@ export function mount(host, {start} = {}) {
           },
         });
       o.textContent = i.value + '%';
+      sticks.push({
+        name,
+        set: (v) => {
+          ids.forEach((id) => {
+            sim.cmd[id] = v * max;
+          });
+          i.value = Math.round(v * 100);
+          o.textContent = i.value + '%';
+        },
+      });
       return h('label', {cls: 'fs-sl'}, name, i, o);
     };
     if (sim.mechs.some((x) => x.type === 'swerveDrive'))
@@ -796,6 +918,7 @@ export function mount(host, {start} = {}) {
           'Block beam',
         ),
       );
+    if (isSwerve()) out.push(h('span', {cls: 'fs-sl'}, 'Speed ', (spd = h('output', {cls: 'spd'}, '0.0 ft/s'))));
     drive.replaceChildren(...out.filter(Boolean));
     swUi();
   }
@@ -872,6 +995,7 @@ export function mount(host, {start} = {}) {
       if (!d[scene.id]) store.set({done: {...d, [scene.id]: true}});
     }
     const out = [h('h2', {}, S.name), h('p', {cls: 'fs-mu', style: 'margin-top:6px'}, S.blurb)];
+    if (isSwerve()) out.push(moduleUi());
     if (all)
       out.push(
         h(
@@ -2009,6 +2133,78 @@ export function mount(host, {start} = {}) {
     ];
   }
 
+  // Swerve module, gearing and motor choices
+  function moduleUi() {
+    const m = MODULES[opt.module] || MODULES.mk5n,
+      keys = Object.keys(m.drive),
+      set = (k, v) => {
+        opt[k] = v;
+        store.set({opt});
+        const wired = sim.wires.size > 0,
+          full = wired && allLinks(scene).every((l) => linkState(sim, l).done);
+        go('swerve');
+        if (full) {
+          autoAll(sim, scene);
+          for (const p of sim.parts.values()) view.syncFuses(p);
+          changed();
+        }
+      },
+      ratio = m.drive[keys[opt.ratio]] || m.drive[keys[1]],
+      rpm = PARTS[opt.dm].motor.rpm,
+      row = (t, e) => h('label', {cls: 'fs-opt'}, h('span', {}, t), e);
+    return h(
+      'div',
+      {cls: 'fs-mod'},
+      row(
+        'Module',
+        pick(
+          opt.module,
+          Object.entries(MODULES).map(([k, v]) => [k, v.name]),
+          (v) => set('module', v),
+          'Swerve module',
+        ),
+      ),
+      row(
+        'Drive ratio',
+        pick(
+          opt.ratio,
+          keys.map((k, i) => [i, `${k}, ${m.drive[k].toFixed(2)}:1`]),
+          (v) => set('ratio', +v),
+          'Drive ratio',
+        ),
+      ),
+      row(
+        'Drive motor',
+        pick(
+          opt.dm,
+          [
+            ['x60', 'Kraken X60'],
+            ['x44', 'Kraken X44'],
+          ],
+          (v) => set('dm', v),
+          'Drive motor',
+        ),
+      ),
+      row(
+        'Steer motor',
+        pick(
+          opt.sm,
+          [
+            ['x44', 'Kraken X44'],
+            ['x60', 'Kraken X60'],
+          ],
+          (v) => set('sm', v),
+          'Steer motor',
+        ),
+      ),
+      h(
+        'p',
+        {cls: 'fs-mu fs-sm'},
+        `${m.note} Steering ${m.steer.toFixed(1)}:1. Free speed ${((rpm / ratio / 60) * Math.PI * (4 / 12)).toFixed(1)} ft/s.`,
+      ),
+    );
+  }
+
   function setup() {
     return [
       h('h2', {}, 'Setup'),
@@ -2066,7 +2262,7 @@ export function mount(host, {start} = {}) {
       h(
         'p',
         {cls: 'fs-sm fs-mu', style: 'margin-top:6px'},
-        'Voltages, currents, wire resistance and snap-action breaker timing follow published data. Heating speed, fuse curves, boot times and damage limits are simplified. Where a maker does not state reverse-polarity protection, the simulator assumes the part burns. Models are drawn from published dimensions, not vendor CAD. Always check the real manual before you wire a robot.',
+        'Voltages, currents, wire resistance and snap-action breaker timing follow published data. Heating speed, fuse curves, boot times and damage limits are simplified. Where a maker does not state reverse-polarity protection, the simulator assumes the part burns. Models are drawn from published dimensions, not vendor CAD. Swerve modules use the real sizes and gear ratios, but the gear trains are simplified and the robot has no mass or wheel slip. The workshop photo is a CC0 image from Poly Haven. Always check the real manual before you wire a robot.',
       ),
     ];
   }
@@ -2093,7 +2289,7 @@ export function mount(host, {start} = {}) {
         y = b.P[id];
       P[id] = y ? {...x, ang: x.ang + (y.ang - x.ang) * k, T: x.T + (y.T - x.T) * k} : x;
     }
-    return {...a, P, M: a.M.map((v, i) => v + ((b.M[i] ?? v) - v) * k)};
+    return {...a, P, M: a.M.map((v, i) => v + ((b.M[i] ?? v) - v) * k), C: a.C && a.C.map((v, i) => v + ((b.C?.[i] ?? v) - v) * k)};
   }
   function tick(now) {
     if (dead) return;
@@ -2101,6 +2297,7 @@ export function mount(host, {start} = {}) {
     const dt = Math.min(0.1, (now - last) / 1000 || 0.016);
     last = now;
     if (document.hidden) return;
+    if (!play) padStep(padRead());
     if (play) {
       if (play.run) {
         play.t += dt * play.sp;
@@ -2147,6 +2344,7 @@ export function mount(host, {start} = {}) {
     view.render(dt);
     placeLabels();
     uiT += dt;
+    if (uiT > 0.16 && spd) spd.textContent = `${(cur?.v || 0).toFixed(1)} ft/s`;
     if (uiT > 0.16) {
       uiT = 0;
       rV.textContent = f1(cur?.V || 0);
@@ -2232,6 +2430,11 @@ export function mount(host, {start} = {}) {
     },
     power,
     enable,
+    togglePad,
+    padStep: () => padStep(padRead()),
+    get pad() {
+      return pad;
+    },
     startReplay,
     stop: () => cancelAnimationFrame(raf),
     panel,
@@ -2243,6 +2446,7 @@ export function mount(host, {start} = {}) {
     removeEventListener('keydown', key);
     snd.toggle(false);
     snd.ac?.close?.();
+    pad?.dispose();
     view.dispose();
     root.remove();
   };

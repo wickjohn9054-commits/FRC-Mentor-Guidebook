@@ -1,16 +1,18 @@
 // three.js scene: lighting, parts, wires, effects, picking and camera.
 import * as THREE from 'three';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
-import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {EffectComposer} from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import {RenderPass} from 'three/examples/jsm/postprocessing/RenderPass.js';
+import {ShaderPass} from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import {UnrealBloomPass} from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import {workshopMap} from './env.js';
+import {ScenePass, gradeShader} from './fx.js';
 import {buildPart, fuseMesh, endMesh, materials, Kit} from './models.js';
 import {MECH, buildFrame} from './mechs.js';
 import {AWG, CABLES, WIRE_TYPES} from './data.js';
 
+const ENV = 0.95;
 const V3 = THREE.Vector3,
   tmp = new V3(),
   tq = new THREE.Quaternion();
@@ -92,6 +94,22 @@ function ledColor(type, key, i, t, f) {
   return COL.g;
 }
 
+// Wire has stiffness, so round off sharp bends but keep both ends where they plug in
+function soften(p, passes = 5) {
+  for (let k = 0; k < passes; k++) {
+    let a = p[2].clone();
+    for (let i = 3; i < p.length - 3; i++) {
+      const c = p[i].clone();
+      p[i]
+        .multiplyScalar(0.5)
+        .addScaledVector(a, 0.25)
+        .addScaledVector(p[i + 1], 0.25);
+      a = c;
+    }
+  }
+  return p;
+}
+
 export class View {
   constructor(el, sim) {
     this.el = el;
@@ -115,32 +133,21 @@ export class View {
     el.append(r.domElement);
     r.domElement.style.cssText = 'display:block;width:100%;height:100%;touch-action:none';
     const s = (this.s = new THREE.Scene());
-    const pm = new THREE.PMREMGenerator(r);
-    s.environment = pm.fromScene(new RoomEnvironment(), 0.03).texture;
-    s.environmentIntensity = 0.42;
-    pm.dispose();
-    const bg = document.createElement('canvas');
-    bg.width = 16;
-    bg.height = 256;
-    const g = bg.getContext('2d'),
-      q = g.createLinearGradient(0, 0, 0, 256);
-    q.addColorStop(0, '#5a6474');
-    q.addColorStop(0.55, '#3a4250');
-    q.addColorStop(1, '#22272f');
-    g.fillStyle = q;
-    g.fillRect(0, 0, 16, 256);
-    const bt = new THREE.CanvasTexture(bg);
-    bt.colorSpace = THREE.SRGBColorSpace;
-    s.background = bt;
-    s.fog = new THREE.Fog('#363d49', 90, 190);
-    const key = (this.key = new THREE.DirectionalLight('#fff3e0', 2.6));
+    const env = workshopMap();
+    s.environment = env;
+    s.environmentIntensity = ENV;
+    s.background = env;
+    s.backgroundBlurriness = 0.16;
+    s.backgroundIntensity = 0.5;
+    const key = (this.key = new THREE.DirectionalLight('#fff1dc', 2.3));
     key.position.set(-14, 34, 16);
     key.castShadow = true;
     key.shadow.bias = -0.0004;
     key.shadow.normalBias = 0.03;
+    key.shadow.radius = 3.5;
     Object.assign(key.shadow.camera, {left: -27, right: 27, top: 27, bottom: -27, near: 5, far: 90});
     s.add(key);
-    const rim = new THREE.DirectionalLight('#9cc4ff', 0.9);
+    const rim = new THREE.DirectionalLight('#a9ccff', 0.7);
     rim.position.set(20, 14, -22);
     s.add(rim);
     this.flash = new THREE.PointLight('#ffb35c', 0, 26, 1.6);
@@ -179,6 +186,8 @@ export class View {
   dispose() {
     this.ro.disconnect();
     this.ctl.dispose();
+    this.scenePass?.dispose();
+    this.comp?.dispose();
     this.r.dispose();
     this.r.forceContextLoss?.();
     this.r.domElement.remove();
@@ -211,10 +220,73 @@ export class View {
     this.bench.position.y = -1.05;
     this.bench.receiveShadow = true;
     this.s.add(this.bench);
-    this.floor = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), new THREE.MeshStandardMaterial({color: '#4a515c', roughness: 0.9}));
-    this.floor.rotation.x = -Math.PI / 2;
-    this.floor.receiveShadow = true;
-    this.s.add(this.floor);
+    this.makeFloor();
+  }
+  // Field carpet. It slides under the robot as the wheels turn, so driving looks like driving.
+  makeFloor() {
+    const S = 512,
+      c = document.createElement('canvas');
+    c.width = c.height = S;
+    const g = c.getContext('2d'),
+      im = g.createImageData(S, S);
+    for (let i = 0; i < im.data.length; i += 4) {
+      const v = 78 + Math.random() * 46 + (Math.random() > 0.94 ? 26 : 0);
+      im.data[i] = v;
+      im.data[i + 1] = v * 1.01;
+      im.data[i + 2] = v * 1.05;
+      im.data[i + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    // Short directional fibres
+    for (let i = 0; i < 5200; i++) {
+      const x = Math.random() * S,
+        y = Math.random() * S,
+        a = Math.random() * 6.3,
+        v = 60 + Math.random() * 90;
+      g.strokeStyle = `rgba(${v},${v},${v * 1.05},.45)`;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x + Math.cos(a) * 5, y + Math.sin(a) * 5);
+      g.stroke();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(60, 60);
+    t.anisotropy = 8;
+    this.floor = new THREE.Group();
+    const carpet = new THREE.Mesh(
+      new THREE.PlaneGeometry(720, 720),
+      new THREE.MeshStandardMaterial({map: t, bumpMap: t, bumpScale: 1.4, roughness: 1, envMapIntensity: 0.7}),
+    );
+    carpet.rotation.x = -Math.PI / 2;
+    carpet.receiveShadow = true;
+    this.floor.add(carpet);
+    // Tape lines every ten feet
+    const tape = {};
+    for (const [n, col] of Object.entries({red: '#b3222a', blue: '#1f4fb0', white: '#d9dbde'})) {
+      const k = [];
+      for (let i = -3; i <= 3; i++) {
+        const which = ['white', 'red', 'blue'][(((i + 3) % 3) + 3) % 3];
+        if (which !== n) continue;
+        k.push(new THREE.PlaneGeometry(2, 720).rotateX(-Math.PI / 2).translate(i * 120 + 36, 0.02, 0));
+        k.push(new THREE.PlaneGeometry(720, 2).rotateX(-Math.PI / 2).translate(0, 0.03, i * 120 + 44));
+      }
+      tape[n] = new THREE.Mesh(mergeGeometries(k), new THREE.MeshStandardMaterial({color: col, roughness: 0.55}));
+      tape[n].receiveShadow = true;
+      this.floor.add(tape[n]);
+    }
+    this.mat = new THREE.Group();
+    this.mat.add(this.floor);
+    this.mat.position.y = -2.52;
+    this.s.add(this.mat);
+    this.s.fog = new THREE.Fog('#2b2621', 80, 250);
+  }
+  // Put the carpet where the robot has driven to. The pattern repeats every 360 in.
+  place(pose) {
+    const w = (v) => ((((v + 180) % 360) + 360) % 360) - 180;
+    this.floor.position.set(-w(pose[0]), 0, -w(pose[1]));
+    this.mat.rotation.y = -pose[2];
   }
   setQuality(q) {
     this.quality = q;
@@ -226,15 +298,22 @@ export class View {
       this.key.shadow.map?.dispose();
       this.key.shadow.map = null;
     }
-    if ((q === 'high' || q === 'ultra') && !this.comp) {
-      const rt = new THREE.WebGLRenderTarget(4, 4, {samples: 4, type: THREE.HalfFloatType});
-      this.comp = new EffectComposer(this.r, rt);
-      this.comp.addPass(new RenderPass(this.s, this.cam));
-      this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.42, 0.5, 0.92);
+    this.useComp = q !== 'low';
+    if (this.useComp && !this.comp) {
+      this.comp = new EffectComposer(this.r, new THREE.WebGLRenderTarget(4, 4, {type: THREE.HalfFloatType}));
+      this.comp.addPass((this.scenePass = new ScenePass(this.s, this.cam)));
+      this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.2, 0.45, 1.5);
       this.comp.addPass(this.bloom);
+      this.comp.addPass(new ShaderPass(gradeShader));
       this.comp.addPass(new OutputPass());
     }
-    this.useComp = q === 'high' || q === 'ultra';
+    if (this.scenePass) {
+      const n = q === 'ultra' ? 28 : q === 'high' ? 20 : 14;
+      if (this.scenePass.ao.defines.SAMPLES !== n) {
+        this.scenePass.ao.defines.SAMPLES = n;
+        this.scenePass.ao.needsUpdate = true;
+      }
+    }
     this.ft = 0;
     this.fn = 0;
     this.resize();
@@ -280,11 +359,16 @@ export class View {
       [w, d] = scene.board,
       sw = scene.frame === 'swerve',
       k = new Kit();
-    k.tile(w, 0.12, d, M.pan, 0, -0.07, 0);
+    if (sw) {
+      // Belly pan with the corners cut away for the wheels
+      k.tile(27.5, 0.12, 17.6, M.pan, 0, -0.07, 0);
+      for (const e of [-1, 1]) k.tile(17.6, 0.12, 4.95, M.pan, 0, -0.07, e * 11.275);
+    } else k.tile(w, 0.12, d, M.pan, 0, -0.07, 0);
     if (!sw) for (const x of [-1, 1]) for (const z of [-1, 1]) k.cyl(0.35, 0.16, M.rubber, x * (w / 2 - 0.8), -0.19, z * (d / 2 - 0.8));
     this.root.add(k.done());
     this.bench.visible = !sw;
-    this.floor.position.y = sw ? -2.52 : -31;
+    this.mat.visible = sw;
+    this.place([0, 0, 0]);
     if (scene.frame) buildFrame(this.root, scene.frame);
     for (const m of this.sim.mechs) {
       const b = MECH[m.type](this.root, m, this.reg);
@@ -589,11 +673,11 @@ export class View {
   wireGeo(w, rec) {
     const c = this.route(w, rec),
       len = c.getLength(),
-      n = clamp(Math.round(len * (w.cable === 'can' ? 5 : 2.6)), 24, w.cable === 'can' ? 150 : 90);
+      n = clamp(Math.round(len * (w.cable === 'can' ? 6 : 4)), 28, w.cable === 'can' ? 190 : 130);
     w.len = len / 12 + (w.slack === 'loop' ? 0.8 : 0.3);
     rec.curve = c;
     const cs = CABLES[w.cable].colors,
-      base = c.getSpacedPoints(n),
+      base = soften(c.getSpacedPoints(n)),
       up = new V3(0, 1, 0),
       od = w.cable === 'eth' ? 0.2 : w.cable === 'usb' ? 0.18 : AWG[w.awg].od,
       map = this.sim.pinMap(w),
@@ -634,7 +718,7 @@ export class View {
         if (cut && Math.abs(s - 0.5) < 0.16) p.y -= (0.16 - Math.abs(s - 0.5)) * 3;
         pts.push(p);
       }
-      const tube = (P) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), P.length - 1, od / 2, 7);
+      const tube = (P) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), P.length - 1, od / 2, 9);
       let g;
       if (cut) {
         const h = Math.floor(n / 2),
@@ -1029,7 +1113,7 @@ export class View {
         m.visible = true;
       }
     });
-    this.s.environmentIntensity = on ? 0.25 : 0.42;
+    this.s.environmentIntensity = on ? 0.35 : ENV;
     this.charred = {};
     this.dirty = true;
   }
@@ -1046,6 +1130,7 @@ export class View {
       v.update(p);
       moving = true;
     });
+    if (f.C && this.mat.visible) this.place(f.C);
     for (const v of this.mv)
       for (const k in v.spin || {}) {
         const [o, ax, id] = v.spin[k],
@@ -1329,7 +1414,10 @@ export class View {
       if (++this.fn >= 40) {
         const a = this.ft / this.fn;
         this.ft = this.fn = 0;
-        if (a > 0.034 && this.dpr > 0.85) {
+        if (a > 0.034 && this.useComp && this.dpr <= 1.25) {
+          this.useComp = false;
+          this.dirty = true;
+        } else if (a > 0.034 && this.dpr > 0.85) {
           this.dpr = Math.max(0.8, this.dpr * 0.82);
           this.resize();
           if (this.dpr < 1.2 && this.key.shadow.mapSize.x > 1024) {

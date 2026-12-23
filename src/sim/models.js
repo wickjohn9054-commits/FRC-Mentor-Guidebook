@@ -75,10 +75,65 @@ export function materials(aniso = 8) {
     });
     return tex(c);
   };
+  // Matching height map, so each hole has a rim that catches light
+  const rim = (r, two) => {
+    const c = cv(128, 128),
+      g = c.getContext('2d');
+    g.fillStyle = '#d0d0d0';
+    g.fillRect(0, 0, 128, 128);
+    for (const [a, d] of two
+      ? [
+          [32, 32],
+          [96, 32],
+          [32, 96],
+          [96, 96],
+        ]
+      : [[64, 64]]) {
+      const q = g.createRadialGradient(a, d, r * 0.7, a, d, r * 1.25);
+      q.addColorStop(0, '#000');
+      q.addColorStop(1, '#d0d0d0');
+      g.fillStyle = q;
+      g.beginPath();
+      g.arc(a, d, r * 1.25, 0, 7);
+      g.fill();
+    }
+    return tex(c, 0, false);
+  };
+  // Handling marks: soft smudges and fine scratches that only show in reflections
+  const wear = (() => {
+    const c = cv(512, 512),
+      g = c.getContext('2d');
+    g.fillStyle = '#8c8c8c';
+    g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 46; i++) {
+      const a = rnd() * 512,
+        d = rnd() * 512,
+        R = 20 + rnd() * 90,
+        q = g.createRadialGradient(a, d, 0, a, d, R),
+        v = rnd() > 0.5 ? 255 : 40;
+      q.addColorStop(0, `rgba(${v},${v},${v},.16)`);
+      q.addColorStop(1, `rgba(${v},${v},${v},0)`);
+      g.fillStyle = q;
+      g.fillRect(a - R, d - R, R * 2, R * 2);
+    }
+    for (let i = 0; i < 1400; i++) {
+      g.strokeStyle = `rgba(${rnd() > 0.5 ? '255,255,255' : '20,20,20'},${0.05 + rnd() * 0.12})`;
+      g.lineWidth = 0.5 + rnd() * 0.6;
+      const a = rnd() * 512,
+        d = rnd() * 512,
+        l = 6 + rnd() * 46,
+        k = (rnd() - 0.5) * 0.5;
+      g.beginPath();
+      g.moveTo(a, d);
+      g.lineTo(a + l, d + l * k);
+      g.stroke();
+    }
+    return tex(c, 1, false);
+  })();
   const std = (o) => new THREE.MeshStandardMaterial(o),
     phy = (o) => new THREE.MeshPhysicalMaterial(o);
   M = {
-    abs: std({color: '#1b1d21', roughness: 0.62, bumpMap: grain, bumpScale: 0.35}),
+    abs: std({color: '#17181b', roughness: 0.7, bumpMap: grain, bumpScale: 0.35}),
     abs2: std({color: '#2a2d33', roughness: 0.55, bumpMap: grain, bumpScale: 0.3}),
     hole: std({color: '#050608', roughness: 0.95}),
     grey: std({color: '#565c66', roughness: 0.6, bumpMap: grain, bumpScale: 0.3}),
@@ -92,9 +147,9 @@ export function materials(aniso = 8) {
     pcb: std({color: '#0f5132', roughness: 0.42, metalness: 0.1}),
     pcbK: std({color: '#14171c', roughness: 0.4, metalness: 0.15}),
     chip: std({color: '#111317', roughness: 0.35}),
-    anod: std({color: '#15171b', roughness: 0.36, metalness: 0.75, bumpMap: brush, bumpScale: 0.15}),
-    alu: std({color: '#c3c8cf', roughness: 0.34, metalness: 0.95, roughnessMap: brush}),
-    steel: std({color: '#a4a9b0', roughness: 0.25, metalness: 1}),
+    anod: phy({color: '#1a1b1e', roughness: 0.62, roughnessMap: wear, metalness: 0.82, clearcoat: 0.18, clearcoatRoughness: 0.5}),
+    alu: std({color: '#b9bdc3', roughness: 0.6, metalness: 1, roughnessMap: wear, bumpMap: brush, bumpScale: 0.12}),
+    steel: std({color: '#9b9fa6', roughness: 0.55, metalness: 1, roughnessMap: wear}),
     brass: std({color: '#d8b25a', roughness: 0.28, metalness: 1}),
     copper: std({color: '#c97b4a', roughness: 0.3, metalness: 1}),
     gold: std({color: '#e3b341', roughness: 0.22, metalness: 1}),
@@ -113,8 +168,8 @@ export function materials(aniso = 8) {
     rubber: std({color: '#0f1012', roughness: 0.92}),
     tread: std({color: '#2f6fd0', roughness: 0.85}),
     foam: std({color: '#1d9b57', roughness: 0.95}),
-    pan: std({map: hole('#aeb4bc', '#22252b', 13, true), roughness: 0.42, metalness: 0.75}),
-    tube: std({map: hole('#c2c7ce', '#1b1d22', 19, false), roughness: 0.38, metalness: 0.85}),
+    pan: std({map: hole('#a3a7ad', '#0b0c0e', 13, true), bumpMap: rim(13, true), bumpScale: 2.2, roughness: 0.46, metalness: 0.85}),
+    tube: std({map: hole('#b4b8be', '#08090b', 19, false), bumpMap: rim(19, false), bumpScale: 2.6, roughness: 0.42, metalness: 0.9}),
     poly: phy({
       color: '#bcd2e6',
       roughness: 0.08,
@@ -214,15 +269,15 @@ function print(w, d, draw, res = 110) {
   g.scale(s, s);
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillStyle = '#e8eaee';
-  g.strokeStyle = '#e8eaee';
+  g.fillStyle = '#cfd2d6';
+  g.strokeStyle = '#cfd2d6';
   g.lineWidth = 0.02;
   const T = (t, x, y, h = 0.16, o = {}) => {
     g.save();
     g.translate(x, y);
     if (o.r) g.rotate(o.r);
     g.font = `${o.w || 600} ${h}px "Archivo","Segoe UI",Roboto,Arial,sans-serif`;
-    g.fillStyle = o.c || '#e8eaee';
+    g.fillStyle = o.c || '#cfd2d6';
     g.textAlign = o.a || 'center';
     g.fillText(t, 0, 0);
     g.restore();
@@ -747,8 +802,10 @@ const B = {
     k.g.add(...out.leds);
   },
   radio(k, out) {
-    k.box(2.6, 1.2, 4.6, M.abs, 0, 0.62, 0, 0.14);
-    for (let i = 0; i < 9; i++) k.box(1.7, 0.03, 0.07, M.hole, 0, 1.225, 0.1 + i * 0.2, 0);
+    k.box(3.03, 1.18, 4.52, M.abs, 0, 0.61, 0, 0.12);
+    k.box(3.06, 0.03, 4.55, M.hole, 0, 0.5, 0, 0.01);
+    for (const x of [-1.3, 1.3]) for (const z of [-2.02, 2.02]) k.screw(x, 1.19, z, 0.08);
+    for (let i = 0; i < 9; i++) k.box(2.0, 0.03, 0.07, M.hole, 0, 1.19, 0.1 + i * 0.2, 0);
     rj45(k, -0.25, 0.55, 2.3, 1, M.abs2);
     rj45(k, 0.42, 0.55, 2.3, 1, M.abs2);
     rj45(k, -0.4, 0.55, -2.3, -1, M.abs2);
@@ -758,7 +815,7 @@ const B = {
     for (let i = 0; i < 4; i++) k.box(0.05, 0.08, 0.03, M.white, 0.88 + i * 0.08, 0.48, 2.32, 0);
     k.g.add(
       flat(
-        print(2.5, 4.5, (g, T) => {
+        print(2.7, 4.4, (g, T) => {
           T('VH-109', 0, -0.62, 0.42, {w: 800});
           T('ROBOT RADIO', 0, -0.3, 0.15);
           ['PWR', 'SYS', '2.4G', '6G', 'ETH'].forEach((t, i) => T(t, -0.72 + i * 0.36, -1.55, 0.1));
@@ -766,11 +823,11 @@ const B = {
           T('AUX1  AUX2', 0, -2.1, 0.13);
         }),
         0,
-        1.232,
+        1.206,
         0,
       ),
     );
-    for (let i = 0; i < 5; i++) out.leds.push(led(-0.72 + i * 0.36, 1.23, -1.75));
+    for (let i = 0; i < 5; i++) out.leds.push(led(-0.72 + i * 0.36, 1.2, -1.75));
     k.g.add(...out.leds);
   },
   canivore(k, out) {

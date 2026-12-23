@@ -59,6 +59,36 @@ for (const pd of ['pdh', 'pdp', 'pdp2'])
       check(name, !s.events.length, s.events.map((e) => e.title).join('; '));
     }
 
+// Every swerve module must wire up, and the sticks must send the robot the right way
+for (const module of ['mk4i', 'mk4n', 'mk5i', 'mk5n'])
+  for (const [dm, sm] of [
+    ['x60', 'x44'],
+    ['x44', 'x60'],
+  ]) {
+    const s = new Sim(),
+      scene = S.load(s, 'swerve', {module, dm, sm, ratio: 2}),
+      name = `${module} ${dm}/${sm}`;
+    S.autoAll(s, scene);
+    s.parts.get('main').st.lever = true;
+    run(s, 8);
+    s.enabled = true;
+    s.links();
+    const go = (stick) => {
+      s.stick = stick;
+      run(s, 1.2);
+      s.pose = [0, 0, 0];
+      run(s, 1);
+      return s.pose;
+    };
+    let p = go({x: 0, z: -0.5, w: 0});
+    check(name, p[1] < -12 && Math.abs(p[0]) < 2 && Math.abs(p[2]) < 0.05, `forward went ${p}`);
+    p = go({x: 0.5, z: 0, w: 0});
+    check(name, p[0] > 12 && Math.abs(p[1]) < 2 && Math.abs(p[2]) < 0.05, `right went ${p}`);
+    p = go({x: 0, z: 0, w: -0.5});
+    check(name, p[2] < -0.5 && Math.hypot(p[0], p[1]) < 3, `clockwise went ${p}`);
+    check(name, !s.events.length, s.events.map((e) => e.title).join('; '));
+  }
+
 // Every burn lab must show the failure it is about
 const EXPECT = {
   thin: /melted/,

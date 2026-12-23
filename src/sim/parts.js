@@ -356,7 +356,7 @@ export const PARTS = {
     name: 'VH-109 robot radio',
     short: 'Radio',
     cat: 'Control',
-    size: [2.6, 1.3, 4.6],
+    size: [3.03, 1.2, 4.55],
     dev: {p: 'pwr.+', n: 'pwr.-', vmin: 6, vabs: 30, I: 0.8, rev: 'burn', boot: 5},
     ports: [
       port('pwr', '12 V input', 'pair', v(-0.95, 0.5, 2.3), v(0, 0, 1), 'weid', {sp: 0.18}),

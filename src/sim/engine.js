@@ -15,6 +15,9 @@ export class Sim {
     this.parts = new Map();
     this.wires = new Map();
     this.mechs = [];
+    this.pose = [0, 0, 0]; // floor position of the robot in inches, heading in radians
+    this.speed = 0;
+    this.stick = null;
     this.events = [];
     this.t = 0;
     this.topo = true;
@@ -885,8 +888,73 @@ export class Sim {
     return null;
   }
 
+  // ── swerve ──────────────────────────────────────────────────
+  modules() {
+    return this.mechs.filter((m) => m.type === 'swerveDrive').map((d) => ({d, s: this.mechs.find((x) => x.id === d.steer)}));
+  }
+  // Turn a joystick request (right, back, turn: each -1 to 1) into eight motor commands
+  swerve() {
+    const c = this.stick,
+      mods = this.modules();
+    if (!c || !mods.length) return;
+    const r = Math.hypot(...mods[0].d.at),
+      go = mods.map(({d}) => [c.x + (c.w * d.at[1]) / r, c.z - (c.w * d.at[0]) / r]),
+      top = Math.max(1, ...go.map((v) => Math.hypot(...v)));
+    mods.forEach(({d, s}, i) => {
+      const [x, z] = go[i],
+        v = Math.hypot(x, z) / top,
+        [dm] = d.motors,
+        [sm] = s.motors;
+      if (v < 0.03) {
+        this.cmd[dm] = this.cmd[sm] = 0;
+        return;
+      }
+      // With no working CANcoder the code guesses the wheel starts straight, and it does not
+      const seen = s.pos + (this.limitOk(s) ? 0 : 63),
+        err = (((((Math.atan2(x, z) * 180) / Math.PI - seen) % 360) + 540) % 360) - 180,
+        flip = Math.abs(err) > 90,
+        e = flip ? err - Math.sign(err) * 180 : err;
+      if (!this.limitOk(s) && this.enabled)
+        this.once(
+          d.id + 'blind',
+          'warn',
+          'hot',
+          `${d.name.slice(0, 2)} module is pointing the wrong way`,
+          'Its CANcoder is not answering, so the code does not know which way the wheel faces. It fights the other three.',
+          'Fix that CANcoder’s power and CAN wiring.',
+          s.sensor,
+        );
+      this.cmd[sm] = clamp(e * 0.011 - s.vel * 0.00035, -1, 1);
+      this.cmd[dm] = v * (flip ? -1 : 1) * Math.max(0, Math.cos((e * Math.PI) / 180));
+    });
+  }
+  odometry(dt) {
+    const mods = this.modules();
+    if (!mods.length) return;
+    let x = 0,
+      z = 0,
+      w = 0;
+    for (const {d, s} of mods) {
+      const v = (d.vel || 0) * (Math.PI / 180) * 2,
+        a = (s.pos * Math.PI) / 180,
+        vx = (v * Math.sin(a)) / mods.length,
+        vz = (v * Math.cos(a)) / mods.length;
+      x += vx;
+      z += vz;
+      w += (d.at[1] * vx - d.at[0] * vz) / (d.at[0] ** 2 + d.at[1] ** 2);
+    }
+    const p = this.pose,
+      c = Math.cos(p[2]),
+      n = Math.sin(p[2]);
+    p[0] += (x * c + z * n) * dt;
+    p[1] += (z * c - x * n) * dt;
+    p[2] += w * dt;
+    this.speed = Math.hypot(x, z) / 12;
+  }
+
   // ── motors and mechanisms ───────────────────────────────────
   motion(dt) {
+    this.swerve();
     const c = this.ctrl(),
       live = this.enabled && c && c.st.on && !(c.st.brown > 0);
     for (const p of this.parts.values()) {
@@ -895,8 +963,9 @@ export class Sim {
       if (!m) continue;
       const mech = this.mechs.find((x) => x.motors.includes(p.id));
       const want = live && s.on && s.alive && s.canOk ? clamp(this.cmd[p.id] || 0, -1, 1) : 0;
+      const slew = this.stick && mech?.type === 'swerveSteer' ? 40 : 1.6;
       // Ramp commands like a real driver-control slew limit. Losing the enable cuts output at once.
-      s.u = want === 0 && !live ? 0 : (s.u || 0) + clamp(want - (s.u || 0), -dt * 1.6, dt * 1.6);
+      s.u = want === 0 && !live ? 0 : (s.u || 0) + clamp(want - (s.u || 0), -dt * slew, dt * slew);
       let u = s.u;
       if (mech && u) {
         const at = mech.pos >= mech.max - 0.01 && u > 0 ? 1 : mech.pos <= mech.min + 0.01 && u < 0 ? -1 : 0;
@@ -959,6 +1028,7 @@ export class Sim {
           'Replace it, turn current limits on and find what jammed.',
         );
     }
+    this.odometry(dt);
     for (const m of this.mechs) {
       const ms = m.motors.map((id) => this.parts.get(id)).filter(Boolean);
       if (!ms.length) continue;
@@ -1180,6 +1250,8 @@ export class Sim {
       P,
       W,
       M: this.mechs.map((m) => m.pos),
+      C: [...this.pose],
+      v: this.speed,
       short: !!this.short,
       blocked: this.blocked,
     };

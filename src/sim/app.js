@@ -181,8 +181,9 @@ export function mount(host, {start} = {}) {
     tools = h('div', {cls: 'fs-tools', role: 'toolbar', 'aria-label': 'Tools'}),
     heat = h('div', {cls: 'fs-heat', hidden: true}, h('div'), h('span', {}, h('i', {}, '25 °C'), h('i', {}, '105'), h('i', {}, '260+'))),
     padEl = h('div', {cls: 'fs-pad', hidden: true}),
-    rp = h('div', {cls: 'fs-replay', hidden: true}, h('span', {}, 'Replay'));
-  const stage = h('div', {cls: 'fs-stage'}, gl, labs, rp, heat, drive, padEl, tray, toasts, tools);
+    rp = h('div', {cls: 'fs-replay', hidden: true}, h('span', {}, 'Replay')),
+    insEl = h('div', {cls: 'fs-tray fs-ins', hidden: true, role: 'group', 'aria-label': 'Close-up view'});
+  const stage = h('div', {cls: 'fs-stage'}, gl, labs, rp, heat, drive, padEl, tray, insEl, toasts, tools);
   root.append(top, side, stage);
   host.append(root);
   try {
@@ -305,6 +306,7 @@ export function mount(host, {start} = {}) {
     picker.value = id;
     if (id === 'sandbox' && saved0()) restore(saved0());
     if (!padEl.hidden) togglePad(false);
+    closeUp(null);
     view.load(scene);
     setTool('look');
     tab = o.tab || (id === 'sandbox' ? 'part' : 'learn');
@@ -348,7 +350,42 @@ export function mount(host, {start} = {}) {
     ['meter', 'Meter'],
     ['move', 'Move'],
   ];
+  // Close-up of a part or a swerve module, away from the rest of the build
+  function closeUp(t) {
+    if (t) {
+      setTool('look');
+      root.classList.add('min');
+      view.resize();
+    }
+    const was = view.inspect(t);
+    labs.hidden = insEl.hidden = true;
+    root.classList.toggle('ins', !!t);
+    if (!t) {
+      labs.hidden = false;
+      if (was) was.mod ? view.frameAll() : view.focus(was.t.part);
+      return;
+    }
+    insEl.hidden = false;
+    const s = h('input', {
+      type: 'range',
+      min: 0,
+      max: 1,
+      step: 0.01,
+      value: 0,
+      'aria-label': 'Take the module apart',
+      oninput: (e) => view.ins?.apart(+e.target.value),
+      onchange: () => view.ins?.fly(),
+    });
+    insEl.replaceChildren(
+      ...[
+        h('b', {}, view.ins.name),
+        view.ins.mod && h('label', {cls: 'fs-apart'}, 'Take it apart', s),
+        btn('Close', () => closeUp(null), 'p'),
+      ].filter(Boolean),
+    );
+  }
   function setTool(t) {
+    if (t !== 'look' && view.ins) closeUp(null);
     tool = t;
     from = null;
     probe = null;
@@ -698,6 +735,7 @@ export function mount(host, {start} = {}) {
     const k = {v: 'look', w: 'wire', x: 'cut', m: 'meter'}[e.key.toLowerCase()];
     if (k) setTool(k);
     else if (e.key === 'Escape') {
+      if (view.ins) return closeUp(null);
       from = null;
       setTool('look');
     }
@@ -1371,6 +1409,7 @@ export function mount(host, {start} = {}) {
       h(
         'div',
         {cls: 'fs-row'},
+        btn('Look closely', () => closeUp({part: p.id}), 'p'),
         btn('Zoom to it', () => view.focus(p.id)),
         scene.id === 'sandbox' &&
           btn('Turn 90°', () => {
@@ -2204,6 +2243,7 @@ export function mount(host, {start} = {}) {
         {cls: 'fs-mu fs-sm'},
         `${m.note} Steering ${m.steer.toFixed(1)}:1. Free speed ${((rpm / ratio / 60) * Math.PI * (4 / 12)).toFixed(1)} ft/s.`,
       ),
+      btn('Look inside this module', () => closeUp({module: 'FR'}), 'p'),
     );
   }
 
@@ -2433,6 +2473,7 @@ export function mount(host, {start} = {}) {
     power,
     enable,
     togglePad,
+    closeUp,
     padStep: () => padStep(padRead()),
     get pad() {
       return pad;

@@ -62,7 +62,21 @@ const flatGear = (k, mat, x, y, z, r, t, teeth) => k.add(gearGeo(r, t, teeth), m
 function wheel(M, spec) {
   const k = new Kit(),
     W = spec.tread;
-  k.cyl(1.86, W, M.rubber, 0, 0, 0, 'x', 1.86, 56);
+  const grip = spec.tread > 2 ? M.rubber : M.tread;
+  k.lathe(
+    [
+      [1.79, -W / 2],
+      [1.88, -W / 2],
+      [1.88, W / 2],
+      [1.79, W / 2],
+    ],
+    grip,
+    0,
+    0,
+    0,
+    'x',
+    64,
+  );
   if (spec.tread > 2) {
     // Moulded spike grip
     const rows = 9,
@@ -85,19 +99,64 @@ function wheel(M, spec) {
     for (let i = 0; i < n; i++)
       for (const s of [-1, 1]) {
         const a = ((i + (s > 0 ? 0.5 : 0)) / n) * TAU;
-        k.box(W * 0.46, 0.14, 0.13, M.rubber, s * W * 0.25, Math.cos(a) * 1.93, Math.sin(a) * 1.93, 0.02, a);
+        k.box(W * 0.46, 0.14, 0.13, grip, s * W * 0.25, Math.cos(a) * 1.93, Math.sin(a) * 1.93, 0.02, a);
       }
   }
-  for (const s of [-1, 1]) {
-    k.cyl(1.5, 0.05, M.anod, s * (W / 2), 0, 0, 'x', 1.5, 48);
-    k.ring(1.5, 0.05, M.alu, s * (W / 2 + 0.01), 0, 0, 'x', 48);
-    k.cyl(0.55, 0.12, M.alu, s * (W / 2 + 0.04), 0, 0, 'x', 0.55, 32);
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * TAU;
-      k.cyl(0.27, 0.02, M.hole, s * (W / 2 + 0.03), Math.cos(a) * 1.02, Math.sin(a) * 1.02, 'x', 0.27, 20);
-      k.screw(s * (W / 2 + 0.11), Math.cos(a + 0.52) * 0.4, Math.sin(a + 0.52) * 0.4, 0.06, 'x');
-    }
+  // Billet wheel: broad rim, dished web, hub
+  const h = W / 2,
+    dish = Math.min(0.34, h * 0.5);
+  k.lathe(
+    [
+      [0.2, -h - 0.02],
+      [0.5, -h - 0.02],
+      [0.56, -h + dish],
+      [1.32, -h + dish],
+      [1.5, -h + 0.03],
+      [1.76, -h - 0.02],
+      [1.8, -h + 0.02],
+      [1.8, h - 0.02],
+      [1.76, h + 0.02],
+      [1.5, h - 0.03],
+      [1.32, h - dish],
+      [0.56, h - dish],
+      [0.5, h + 0.02],
+      [0.2, h + 0.02],
+    ],
+    M.bright,
+    0,
+    0,
+    0,
+    'x',
+    64,
+  );
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * TAU;
+    k.cyl(0.29, 0.012, M.hole, -h + dish - 0.004, Math.cos(a) * 0.95, Math.sin(a) * 0.95, 'x', 0.29, 24);
+    k.ring(0.29, 0.018, M.bright, -h + dish - 0.004, Math.cos(a) * 0.95, Math.sin(a) * 0.95, 'x', 24);
   }
+  // Black bevel ring gear bolted into the other face
+  const n = 45,
+    bx = h - dish + 0.1;
+  k.lathe(
+    [
+      [0.66, bx - 0.12],
+      [1.3, bx - 0.12],
+      [1.3, bx - 0.02],
+      [0.72, bx + 0.14],
+      [0.62, bx + 0.14],
+    ],
+    M.gear,
+    0,
+    0,
+    0,
+    'x',
+    48,
+  );
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU;
+    k.add(new THREE.BoxGeometry(0.13, 0.6, 0.062).rotateZ(0.27).translate(bx + 0.09, 1.0, 0), M.gear, 0, 0, 0, a);
+  }
+  for (let i = 0; i < 6; i++) k.screw(h - dish + 0.03, Math.cos((i / 6) * TAU) * 0.6, Math.sin((i / 6) * TAU) * 0.6, 0.06, 'x');
   return k.done();
 }
 
@@ -106,7 +165,19 @@ export function buildModule(root, m, reg) {
     spec = MODULES[m.kind] || MODULES.mk5n,
     plan = modulePlan(m.kind, m.sm),
     five = spec.tread > 2,
+    mod = new THREE.Group(),
+    layer = () => {
+      const o = new THREE.Group();
+      mod.add(o);
+      return o;
+    },
+    // Separate layers, so the module can be pulled apart on screen
+    base = layer(),
+    top = layer(),
+    train = layer(),
+    enc = layer(),
     k = new Kit(),
+    kt = new Kit(),
     sx = Math.sign(m.at[0]),
     sz = Math.sign(m.at[1]),
     P = (x, z) => [x * sx, z * sz],
@@ -140,11 +211,11 @@ export function buildModule(root, m, reg) {
     ? outline(x0, z0, 13.68)
     : [P(x0, wz - 2.2), P(wx - 2.2, wz - 2.2), P(wx - 2.2, z0), P(13.68, z0), P(13.68, 13.0), P(13.0, 13.68), P(x0, 13.68)];
   const bolt = (r) => (r > 1 ? 1 : 0.6875);
-  plate(k, pm, 4.86, 0.25, hi, mir([[wx, wz, 0.42], ...motors.map(([x, z]) => [x, z, 0.4])]));
+  plate(kt, pm, 4.86, 0.25, hi, mir([[wx, wz, 0.42], ...motors.map(([x, z]) => [x, z, 0.4])]));
   for (const [x, z, r] of motors)
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * TAU + 0.6;
-      k.screw(...((q) => [q[0], 4.9, q[1]])(P(x + Math.cos(a) * bolt(r), z + Math.sin(a) * bolt(r))), 0.1);
+      kt.screw(...((q) => [q[0], 4.9, q[1]])(P(x + Math.cos(a) * bolt(r), z + Math.sin(a) * bolt(r))), 0.1);
     }
   for (let i = 0; i < 5; i++) {
     const [ax, az] = P(14.25, z0 + 0.5 + i * ((13.4 - z0) / 5)),
@@ -174,8 +245,8 @@ export function buildModule(root, m, reg) {
   for (const [x, z] of posts) {
     if (!spec.narrow && x < wx - 2.2 && z < wz - 2.2) continue;
     const [a, b] = P(x, z);
-    k.cyl(0.19, 2.31, five ? M.alu : M.anod, a, 3.455, b, 'y', 0.19, 6);
-    k.screw(a, 4.9, b, 0.13);
+    k.cyl(0.19, 2.31, M.bright, a, 3.455, b, 'y', 0.19, five ? 6 : 28);
+    kt.screw(a, 4.9, b, 0.13);
   }
   // Steering bearing
   k.add(new THREE.TorusGeometry(1.86, 0.1, 12, 64), M.steel, ...((q) => [q[0], 2.36, q[1]])(P(wx, wz)), Math.PI / 2);
@@ -186,33 +257,67 @@ export function buildModule(root, m, reg) {
     turn = spec.narrow ? 0.62 : 0.6,
     dir = [u[0] * Math.cos(turn) + u[1] * Math.sin(turn), u[1] * Math.cos(turn) - u[0] * Math.sin(turn)],
     dg = [D[0] + dir[0] * 1.14, D[1] + dir[1] * 1.14];
-  flatGear(k, M.brass, ...((q) => [q[0], 5.08, q[1]])(P(...D)), 0.3, 0.28, 14);
-  flatGear(k, M.steel, ...((q) => [q[0], 5.08, q[1]])(P(...dg)), 0.84, 0.24, 40);
-  k.screw(...((q) => [q[0], 5.23, q[1]])(P(...dg)), 0.14);
-  root.add(k.done());
+  const b = new Kit();
+  flatGear(b, M.steel, ...((q) => [q[0], 5.08, q[1]])(P(...D)), 0.3, 0.28, 14);
+  flatGear(b, M.gear, ...((q) => [q[0], 5.08, q[1]])(P(...dg)), 0.84, 0.24, 40);
+  b.screw(...((q) => [q[0], 5.23, q[1]])(P(...dg)), 0.14);
+  base.add(k.done());
+  top.add(kt.done());
+  root.add(mod);
 
   // Everything that turns with the wheel
   const g = new THREE.Group();
   g.position.set(m.at[0], 0, m.at[1]);
-  root.add(g);
-  const q = new Kit(),
+  mod.add(g);
+  const crown = new THREE.Group(),
+    qc = new Kit(),
+    q = new Kit(),
     W = spec.tread / 2 + 0.14;
   q.cyl(1.78, 0.34, M.anod, 0, 2.28, 0, 'y', 1.78, 56);
-  q.cyl(0.95, 2.1, five ? M.alu : M.anod, 0, 3.35, 0, 'y', 0.8, 40);
-  flatGear(q, M.steel, 0, 2.72, 0, 1.55, 0.3, 72);
+  q.cyl(0.95, 2.1, five ? M.alu : M.gear, 0, 3.35, 0, 'y', 0.8, 40);
+  flatGear(q, M.gear, 0, 2.72, 0, 1.55, 0.3, 72);
+  // V-shaped fork plates with a window over the bevel gears
+  const fork = () => {
+    const f = new THREE.Shape();
+    f.moveTo(1.2, 2.16);
+    f.lineTo(-1.2, 2.16);
+    f.lineTo(-1.2, 1.86);
+    f.absarc(0, -0.5, 0.42, Math.PI + 0.34, TAU - 0.34, false);
+    f.lineTo(1.2, 1.86);
+    return f;
+  };
+  const win = (e) => {
+    const f = new THREE.Path();
+    f.moveTo(-0.6 + e, 1.72);
+    f.lineTo(-0.36, 1.12);
+    f.quadraticCurveTo(-0.3, 1.0, -0.18, 1.0);
+    f.lineTo(0.18, 1.0);
+    f.quadraticCurveTo(0.3, 1.0, 0.36, 1.12);
+    f.lineTo(0.6 - e, 1.72);
+    f.quadraticCurveTo(0.58, 1.82, 0.46, 1.82);
+    f.lineTo(-0.46, 1.82);
+    f.quadraticCurveTo(-0.58, 1.82, -0.6 + e, 1.72);
+    return f;
+  };
   for (const s of [-1, 1]) {
-    q.box(0.24, 2.9, 1.7, five ? M.anod : M.alu, s * W, 0.72, 0, 0.1);
-    q.cyl(0.62, 0.26, five ? M.anod : M.alu, s * W, -0.5, 0, 'x', 0.62, 32);
-    q.screw(s * (W + 0.14), -0.5, 0, 0.17, 'x');
+    q.ext(fork(), 0.24, five ? M.anod : M.bright, s * W - 0.12, 0, 0, {ry: Math.PI / 2, b: 0.025, seg: 24, holes: [win(0)]});
+    q.cyl(0.21, 0.06, M.gear, s * (W + 0.13), -0.5, 0, 'x', 0.21, 28);
+    q.cyl(0.1, 0.07, M.hole, s * (W + 0.135), -0.5, 0, 'x', 0.1, 6);
   }
+  // Vertical bevel pinion that drives the ring gear
+  q.cyl(0.34, 0.42, M.gear, W - 0.44, 0.78, 0, 'y', 0.5, 24);
+  for (let i = 0; i < 15; i++)
+    q.add(new THREE.BoxGeometry(0.08, 0.44, 0.09).rotateZ(-0.36).translate(0.42, 0, 0), M.gear, W - 0.44, 0.78, 0, 0, (i / 15) * TAU);
+  q.cyl(0.2, 1.3, M.steel, W - 0.44, 1.6, 0);
   q.cyl(0.2, W * 2, M.steel, 0, -0.5, 0, 'x');
   const steerR = 1.18;
   if (spec.belt) {
-    q.cyl(steerR, 0.4, M.anod, 0, 5.1, 0, 'y', steerR, 56);
-    for (const y of [4.92, 5.29]) q.cyl(steerR + 0.08, 0.03, M.alu, 0, y, 0, 'y', steerR + 0.08, 56);
-  } else flatGear(q, M.steel, 0, 5.1, 0, steerR, 0.26, 60);
-  q.cyl(0.3, 0.7, M.steel, 0, 5.05, 0);
-  g.add(q.done());
+    qc.cyl(steerR, 0.4, M.gear, 0, 5.1, 0, 'y', steerR, 56);
+    for (const y of [4.92, 5.29]) qc.cyl(steerR + 0.08, 0.03, M.alu, 0, y, 0, 'y', steerR + 0.08, 56);
+  } else flatGear(qc, M.gear, 0, 5.1, 0, steerR, 0.26, 60);
+  qc.cyl(0.3, 0.7, M.steel, 0, 5.05, 0);
+  crown.add(qc.done());
+  g.add(q.done(), crown);
   const roll = new THREE.Group();
   roll.position.set(0, -0.5, 0);
   roll.add(wheel(M, spec));
@@ -220,8 +325,7 @@ export function buildModule(root, m, reg) {
   reg.wheels[m.id] = roll;
 
   // Steering input: belt on the MK4i, an idler gear on the others
-  const b = new Kit(),
-    S = plan.steer,
+  const S = plan.steer,
     dist = Math.hypot(S[0] - wx, S[1] - wz),
     n = [(S[0] - wx) / dist, (S[1] - wz) / dist],
     at = (d, side = 0) => P(wx + n[0] * d - n[1] * side, wz + n[1] * d + n[0] * side);
@@ -249,31 +353,68 @@ export function buildModule(root, m, reg) {
     }
   } else {
     const r = (dist - steerR - 0.3) / 2;
-    flatGear(b, M.brass, ...((v) => [v[0], 5.1, v[1]])(at(dist)), 0.3, 0.3, 14);
+    flatGear(b, M.steel, ...((v) => [v[0], 5.1, v[1]])(at(dist)), 0.3, 0.3, 14);
     idler = {r, o: new THREE.Group()};
     const [ix, iz] = at(steerR + r);
     idler.o.position.set(ix, 5.1, iz);
     const ik = new Kit();
-    flatGear(ik, M.steel, 0, 0, 0, r, 0.24, Math.round(r * 48));
+    flatGear(ik, M.gear, 0, 0, 0, r, 0.24, Math.round(r * 48));
     ik.screw(0, 0.16, 0, 0.14);
     idler.o.add(ik.done());
-    root.add(idler.o);
+    train.add(idler.o);
   }
   // Encoder bridge over the steering axis
-  const [ex, ez] = P(wx, wz);
+  train.add(b.done());
+  const [ex, ez] = P(wx, wz),
+    e = new Kit();
   if (five) {
-    b.cyl(0.86, 0.1, M.poly, ex, 5.52, ez, 'y', 0.86, 48);
-    for (const a of [0.4, 2.5, 4.6]) b.cyl(0.08, 0.55, M.alu, ex + Math.cos(a) * 1.32, 5.2, ez + Math.sin(a) * 1.32, 'y', 0.08, 12);
-    b.ring(1.0, 0.09, M.anod, ex, 5.5, ez, 'y', 48);
-    for (const a of [0.4, 2.5, 4.6]) b.box(0.5, 0.1, 0.24, M.anod, ex + Math.cos(a) * 1.18, 5.5, ez + Math.sin(a) * 1.18, 0.03, 0, -a);
+    e.cyl(0.86, 0.1, M.poly, ex, 5.52, ez, 'y', 0.86, 48);
+    for (const a of [0.4, 2.5, 4.6]) e.cyl(0.08, 0.55, M.alu, ex + Math.cos(a) * 1.32, 5.2, ez + Math.sin(a) * 1.32, 'y', 0.08, 12);
+    e.ring(1.0, 0.09, M.anod, ex, 5.5, ez, 'y', 48);
+    for (const a of [0.4, 2.5, 4.6]) e.box(0.5, 0.1, 0.24, M.anod, ex + Math.cos(a) * 1.18, 5.5, ez + Math.sin(a) * 1.18, 0.03, 0, -a);
   } else {
-    b.box(2.9, 0.12, 0.95, M.anod, ex, 5.52, ez, 0.05);
+    e.box(2.9, 0.12, 0.95, M.anod, ex, 5.52, ez, 0.05);
     for (const s of [-1, 1]) {
-      b.cyl(0.13, 0.6, M.alu, ex + s * 1.32, 5.17, ez, 'y', 0.13, 6);
-      b.screw(ex + s * 1.32, 5.6, ez, 0.1);
+      e.cyl(0.13, 0.6, M.alu, ex + s * 1.32, 5.17, ez, 'y', 0.13, 6);
+      e.screw(ex + s * 1.32, 5.6, ez, 0.1);
     }
   }
-  root.add(b.done());
+  enc.add(e.done());
+
+  const tag = (text, o, x, y, z) => ({text, o, at: [x, y, z]}),
+    [sx1, sz1] = P(...plan.steer),
+    [dx1, dz1] = P(...dg),
+    id = m.id.replace('steer', '');
+  (reg.modules ||= {})[id] = {
+    node: mod,
+    name: spec.name,
+    // Lift of each motor and encoder when the module is pulled apart
+    parts: [
+      ['d' + id, 5.4],
+      ['s' + id, 5.4],
+      ['c' + id, 12.2],
+    ],
+    tags: [
+      tag('Wheel and tread', roll, 0, -1.2, 1.6),
+      tag('Bevel gears', g, W - 0.44, 0.9, 0),
+      tag('Fork', g, W, 1.5, 0.9),
+      tag('Steering bearing', base, ex + sx * 1.86, 2.4, ez),
+      tag('Bottom plate, bolts to the frame', base, ...((v) => [v[0], 2.3, v[1]])(P(14.3, z0 + 0.6))),
+      tag('Motor plate', top, ...((v) => [v[0], 4.86, v[1]])(P(x0 + 0.6, 13.2))),
+      tag('Drive gears', train, dx1, 5.2, dz1),
+      tag(spec.belt ? 'Steering belt' : 'Steering gears', train, (sx1 + ex) / 2, 5.2, (sz1 + ez) / 2),
+      tag(five ? 'Encoder cover' : 'Encoder bridge', enc, ex, 5.55, ez + 0.4),
+    ],
+    explode(v) {
+      g.position.y = v * 2.2;
+      roll.position.y = -0.5 - v * 2.2;
+      base.position.y = v * 3.4;
+      top.position.y = v * 7.6;
+      crown.position.y = v * 7.2;
+      train.position.y = v * 9.4;
+      enc.position.y = v * 11.2;
+    },
+  };
   return {
     node: g,
     update: (p) => {

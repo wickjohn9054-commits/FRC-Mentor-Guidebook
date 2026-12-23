@@ -162,6 +162,8 @@ export function materials(aniso = 8) {
     anod: phy({color: '#1a1b1e', roughness: 0.62, roughnessMap: wear, metalness: 0.82, clearcoat: 0.18, clearcoatRoughness: 0.5}),
     alu: std({color: '#b9bdc3', roughness: 0.6, metalness: 1, roughnessMap: wear, bumpMap: brush, bumpScale: 0.12}),
     steel: std({color: '#9b9fa6', roughness: 0.55, metalness: 1, roughnessMap: wear}),
+    bright: phy({color: '#d3d6da', roughness: 0.3, metalness: 1, roughnessMap: wear, clearcoat: 0.15}),
+    gear: std({color: '#2a2b2e', roughness: 0.42, metalness: 0.85, roughnessMap: wear}),
     brass: std({color: '#d8b25a', roughness: 0.28, metalness: 1}),
     copper: std({color: '#c97b4a', roughness: 0.3, metalness: 1}),
     gold: std({color: '#e3b341', roughness: 0.22, metalness: 1}),
@@ -196,7 +198,7 @@ export function materials(aniso = 8) {
     lens: phy({color: '#0a0d18', roughness: 0.03, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.02}),
     screen: std({color: '#0b1a2b', emissive: '#7cc4ff', emissiveIntensity: 0, roughness: 0.2}),
     rubber: std({color: '#0f1012', roughness: 0.92}),
-    tread: std({color: '#2f6fd0', roughness: 0.85}),
+    tread: std({color: '#1d4b9c', roughness: 0.8}),
     foam: std({color: '#1d9b57', roughness: 0.95}),
     pan: std({map: hole('#a3a7ad', '#0b0c0e', 13, true), bumpMap: rim(13, true), bumpScale: 2.2, roughness: 0.46, metalness: 0.85}),
     tube: std({map: hole('#b4b8be', '#08090b', 19, false), bumpMap: rim(19, false), bumpScale: 2.6, roughness: 0.42, metalness: 0.9}),
@@ -295,13 +297,32 @@ export class Kit {
   tube(pts, r, mat, seg = 24) {
     return this.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), seg, r, 8), mat);
   }
+  // Turned part. pts are [radius, height] from the bottom up the outside; each edge stays crisp
+  lathe(pts, mat, x = 0, y = 0, z = 0, ax = 'y', seg = 56) {
+    for (let i = 1; i < pts.length; i++)
+      this.add(
+        new THREE.LatheGeometry([new THREE.Vector2(...pts[i - 1]), new THREE.Vector2(...pts[i])], seg),
+        mat,
+        x,
+        y,
+        z,
+        ax === 'z' ? HALF : 0,
+        0,
+        ax === 'x' ? -HALF : 0,
+      );
+    return this;
+  }
   // Extruded outline standing along +z. pts is a list of [x, y], or a Shape
   ext(pts, h, mat, x = 0, y = 0, z = 0, o = {}) {
     const s = !Array.isArray(pts) ? pts : new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a, b))),
       b = Math.min(o.b ?? 0.02, h / 2.2);
     for (const q of o.holes || [])
       s.holes.push(
-        q.length === 3 ? new THREE.Path().absarc(q[0], q[1], q[2], 0, Math.PI * 2, true) : rr(q[2], q[3], q[4] ?? 0.03, q[0], q[1], true),
+        q instanceof THREE.Path
+          ? q
+          : q.length === 3
+            ? new THREE.Path().absarc(q[0], q[1], q[2], 0, Math.PI * 2, true)
+            : rr(q[2], q[3], q[4] ?? 0.03, q[0], q[1], true),
       );
     const g = new THREE.ExtrudeGeometry(s, {
         depth: h - 2 * b,

@@ -8,6 +8,7 @@ import {OutputPass} from 'three/examples/jsm/postprocessing/OutputPass.js';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {workshopMap} from './env.js';
 import {ScenePass, gradeShader} from './fx.js';
+import {Inspector} from './inspect.js';
 import {buildPart, fuseMesh, endMesh, materials, Kit} from './models.js';
 import {MECH, buildFrame} from './mechs.js';
 import {AWG, CABLES, WIRE_TYPES} from './data.js';
@@ -343,6 +344,7 @@ export class View {
 
   // ── loading ─────────────────────────────────────────────────
   load(scene) {
+    this.inspect(null);
     this.scene = scene;
     this.gridInit();
     this.root.traverse((o) => {
@@ -896,6 +898,7 @@ export class View {
     const hits = this.ray.intersectObjects([this.root], true);
     for (const h of hits) {
       let o = h.object;
+      if (this.ins?.hid.some((x) => x === o || x.getObjectById(o.id))) continue;
       if (o.userData.slot) return {slot: o.userData.slot, part: o.userData.part};
       if (o.userData.wire) return {wire: o.userData.wire, point: h.point};
       while (o && !o.userData.part) o = o.parent;
@@ -1001,6 +1004,16 @@ export class View {
     }
     dir.normalize();
     this.fly(c.clone().addScaledVector(dir, D), c);
+  }
+
+  // Close-up of one part ({part: id}) or swerve module ({module: 'FR'}); null returns to the whole build
+  inspect(t) {
+    const was = this.ins;
+    this.ins?.close();
+    this.ins = null;
+    this.sel.visible = false;
+    if (t) this.ins = new Inspector(this, t);
+    return was;
   }
 
   // ── effects ─────────────────────────────────────────────────
@@ -1413,6 +1426,7 @@ export class View {
     this.ctl.update();
     if (!this.dirty) return false;
     this.dirty = false;
+    this.ins?.draw();
     this.useComp ? this.comp.render() : this.r.render(this.s, this.cam);
     // Auto quality: drop resolution when frames are slow
     if (this.quality === 'auto') {

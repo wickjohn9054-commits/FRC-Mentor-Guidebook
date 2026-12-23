@@ -38,8 +38,9 @@ export function buildFrame(root, kind) {
     k = new Kit();
   if (kind === 'swerve') {
     for (const s of [-1, 1]) {
-      k.tile(29.5, 2, 1, M.tube, 0, 1, s * 14.25);
-      k.tile(1, 2, 27.5, M.tube, s * 14.25, 1, 0);
+      // Rails stop short of the corners, where the modules bolt on
+      k.tile(21, 2, 1, M.tube, 0, 1, s * 14.25);
+      k.tile(1, 2, 21, M.tube, s * 14.25, 1, 0);
     }
     // Bumper-height cross rails, gussets and rivets
     for (const s of [-1, 1]) k.tile(1, 1, 27.5, M.tube, s * 7.2, -0.65, 0);
@@ -54,6 +55,7 @@ export const MECH = {
       update: (p) => {
         const w = reg.wheels[m.steer];
         if (w) w.rotation.x = p * rad;
+        reg.trains?.[m.steer]?.(p);
       },
     };
   },

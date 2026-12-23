@@ -111,6 +111,44 @@ function soften(p, passes = 5) {
   return p;
 }
 
+// Three digit segment meter. Dark segments stay faintly visible, as on the real part
+const SEG = {0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg'};
+function sevenSeg(g, text) {
+  g.fillStyle = '#262823';
+  g.fillRect(0, 0, 192, 88);
+  const digits = text.replace('.', '').padStart(3),
+    W = 32,
+    H = 30;
+  g.save();
+  g.translate(24, 13);
+  g.transform(1, 0, -0.1, 1, 6, 0);
+  [...digits].forEach((n, i) => {
+    const x = i * 52,
+      bar = (on, a, b, w, h) => {
+        g.fillStyle = on ? '#f6f2b0' : '#4d5047';
+        g.beginPath();
+        g.roundRect(x + a, b, w, h, 2.5);
+        g.fill();
+      },
+      on = SEG[n] || '';
+    for (const [k, y] of [
+      ['a', 0],
+      ['g', H],
+      ['d', 2 * H],
+    ])
+      bar(on.includes(k), 3, y - 3, W - 6, 6);
+    for (const [k, a, y] of [
+      ['f', 0, 0],
+      ['b', W, 0],
+      ['e', 0, H],
+      ['c', W, H],
+    ])
+      bar(on.includes(k), a - 3, y + 3, 6, H - 6);
+    if (i < 2) bar(!!text && i === 1, W + 9, 2 * H - 3, 6, 6);
+  });
+  g.restore();
+}
+
 export class View {
   constructor(el, sim) {
     this.el = el;
@@ -279,7 +317,7 @@ export class View {
     }
     this.mat = new THREE.Group();
     this.mat.add(this.floor);
-    this.mat.position.y = -2.52;
+    this.mat.position.y = -1.77;
     this.s.add(this.mat);
     this.s.fog = new THREE.Fog('#2b2621', 80, 250);
   }
@@ -625,11 +663,12 @@ export class View {
       flip = X && X.m.carries.includes(w.a.p),
       S = flip ? B : A,
       E = flip ? A : B,
-      out = Math.max(0.7, od * 6);
+      // Some parts carry their cable straight out for a set distance before it drops
+      out = (e) => this.sim.parts.get(e.p).o.run || Math.max(0.7, od * 6);
     const s1 = S.pos.clone().addScaledVector(S.dir, 0.35),
-      s2 = S.pos.clone().addScaledVector(S.dir, out),
+      s2 = S.pos.clone().addScaledVector(S.dir, out(flip ? w.b : w.a)),
       e1 = E.pos.clone().addScaledVector(E.dir, 0.35),
-      e2 = E.pos.clone().addScaledVector(E.dir, out),
+      e2 = E.pos.clone().addScaledVector(E.dir, out(flip ? w.a : w.b)),
       pts = [S.pos, s1, s2];
     const same = [w.a.p, w.b.p].every((p) => this.sim.parts.get(p).o.on),
       D = Math.hypot(e2.x - s2.x, e2.z - s2.z),
@@ -1185,7 +1224,7 @@ export class View {
         this.dirty = true;
       }
       if (b.lever) {
-        const a = q.lever ? 0 : 1.15;
+        const a = q.lever ? -0.14 : -0.95;
         b.lever.rotation.y = lerp(b.lever.rotation.y, a, Math.min(1, dt * 14));
         b.btn.position.y = lerp(b.btn.position.y, q.lever ? 1.45 : 1.38, 0.3);
         if (Math.abs(b.lever.rotation.y - a) > 0.01) this.shadow();
@@ -1212,13 +1251,7 @@ export class View {
         const s = q.on ? q.V.toFixed(1) : '';
         if (s !== b.dispV) {
           b.dispV = s;
-          const g = b.dispC.getContext('2d');
-          g.fillStyle = '#000';
-          g.fillRect(0, 0, 192, 88);
-          g.fillStyle = '#f4f0a0';
-          g.font = '700 70px "JetBrains Mono",monospace';
-          g.textAlign = 'center';
-          g.fillText(s, 96, 68);
+          sevenSeg(b.dispC.getContext('2d'), s);
           b.dispT.needsUpdate = true;
           this.dirty = true;
         }

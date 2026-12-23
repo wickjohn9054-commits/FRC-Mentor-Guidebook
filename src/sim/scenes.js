@@ -103,7 +103,9 @@ export const SCENES = {
     blurb: 'Four modules: eight Krakens and four CANcoders on two CAN buses.',
     make: (o) => {
       const mod = MODULES[o.module] || MODULES.mk5n,
-        plan = modulePlan(o.module, o.sm),
+        plan = modulePlan(o.module),
+        // Use a steering motor the module is made for
+        sm = mod.sm.includes(o.sm) ? o.sm : mod.sm[0],
         drive = Object.values(mod.drive)[o.ratio] || Object.values(mod.drive)[1],
         at = ([a, b], y, x, z) => [x * a, y, z * b],
         nm = (t) => t.toUpperCase();
@@ -116,13 +118,23 @@ export const SCENES = {
         parts = [],
         mechs = [];
       mods.forEach(([n, x, z], i) => {
+        // Shaft up, terminals underneath, wires towards the middle of the robot
+        const rot = [down[0], 0, Math.atan2(x, -z)];
         parts.push(
-          [o.dm, 'd' + n, {name: `${n} drive ${nm(o.dm)}`, pos: at(plan.drive, 3.1, x, z), rot: down, canId: i * 2 + 1, structure: true}],
-          [o.sm, 's' + n, {name: `${n} steer ${nm(o.sm)}`, pos: at(plan.steer, 3.1, x, z), rot: down, canId: i * 2 + 2, structure: true}],
+          [o.dm, 'd' + n, {name: `${n} drive ${nm(o.dm)}`, pos: at(plan.drive, plan.motorY, x, z), rot, canId: i * 2 + 1, structure: true}],
+          [sm, 's' + n, {name: `${n} steer ${nm(sm)}`, pos: at(plan.steer, plan.motorY, x, z), rot, canId: i * 2 + 2, structure: true}],
           [
             'cancoder',
             'c' + n,
-            {name: `${n} CANcoder`, pos: at(plan.wheel, 5.62, x, z), canId: i + 1, rot: [0, z > 0 ? Math.PI : 0, 0], structure: true},
+            {
+              name: `${n} CANcoder`,
+              pos: at(plan.wheel, plan.encY, x, z),
+              canId: i + 1,
+              // Cable leaves towards the middle of the robot, clear of the wheel
+              rot: [0, Math.atan2(-x, o.module === 'mk5n' ? 0 : -z), 0],
+              run: o.module === 'mk5n' ? 2.4 : 3,
+              structure: true,
+            },
           ],
         );
         mechs.push({
@@ -137,7 +149,7 @@ export const SCENES = {
           free: true,
           load: 0.03,
           kind: o.module,
-          sm: o.sm,
+          sm,
           at: [x * plan.wheel[0], z * plan.wheel[1]],
         });
         mechs.push({
@@ -166,7 +178,7 @@ export const SCENES = {
       );
       parts.push(['splice', 'sp', {name: 'Sensor splice', pos: [-6.5, 0, 6]}]);
       return {
-        board: [22, 22],
+        board: [19.4, 22],
         frame: 'swerve',
         parts: [
           ...core(o, {battery: [-3.8, 0, -8], breaker: [-7.9, 0, -0.8], pd: [0, 0, 2.2], ctrl: [4.9, 0, -7.4], radio: [7.6, 0, 1]}),
@@ -297,7 +309,7 @@ export const SCENES = {
           ['cancoder', 'enc', {name: 'Turret CANcoder', pos: [6.1, 0, 3.2], canId: 1}],
           ['x60', 'fly', {name: 'Flywheel X60', pos: [-3.3, 2.6, 0], rot: [0, -90 * R, 0], canId: 2, on: 'tur'}],
           ['x44', 'hood', {name: 'Hood X44', pos: [-1.2, 1.0, 3.3], rot: [0, 0, 0], canId: 3, on: 'tur'}],
-          ['limelight', 'll', {name: 'Limelight 4', pos: [0, 5.0, -2.4], rot: [0, Math.PI, 0], on: 'tur'}],
+          ['limelight', 'll', {name: 'Limelight 4', pos: [0, 3.5, -2.4], rot: [0, Math.PI, 0], on: 'tur'}],
           ...can.parts,
         ],
         mechs: [

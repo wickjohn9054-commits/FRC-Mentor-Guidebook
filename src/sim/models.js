@@ -10,39 +10,6 @@ export {Kit, materials};
 const HALF = Math.PI / 2;
 
 const B = {
-  mpm(k, out, d) {
-    k.box(3.2, 0.42, 2.0, M.abs, 0, 0.21, 0, 0.1);
-    k.box(2.9, 0.5, 0.85, M.abs2, 0, 0.6, -0.3, 0.05);
-    k.box(0.8, 0.55, 0.72, M.abs2, -1.25, 0.6, 0, 0.03);
-    for (const z of [-0.17, 0.17]) {
-      k.box(0.55, 0.1, 0.28, M.orange, -1.25, 0.93, z, 0.03);
-      k.cyl(0.08, 0.03, M.hole, -1.66, 0.6, z, 'x', 0.08, 14);
-    }
-    for (const p of d.ports)
-      if (p.slot) {
-        k.box(0.4, 0.42, 0.6, M.abs2, p.pos[0], 0.45, 0.72, 0.02);
-        for (const x of [-0.09, 0.09]) {
-          k.box(0.14, 0.08, 0.4, M.orange, p.pos[0] + x, 0.7, 0.66, 0.02);
-          k.cyl(0.05, 0.02, M.hole, p.pos[0] + x, 0.42, 1.03, 'z', 0.05, 10);
-        }
-      }
-    for (const s of d.slots) {
-      k.box(0.16, 0.03, 0.5, M.hole, s.pos[0], 0.855, s.pos[2], 0);
-      const l = led(s.pos[0], 0.86, -0.62, true);
-      out.slotLed[s.id] = l;
-      k.g.add(l);
-    }
-    k.g.add(
-      flat(
-        print(3.2, 2.0, (g, T) => T('MINI POWER MODULE', 0, -0.88, 0.13)),
-        0,
-        0.424,
-        0,
-      ),
-    );
-    out.leds.push(led(1.4, 0.45, -0.8));
-    k.g.add(out.leds[0]);
-  },
   boost(k, out, d) {
     k.box(2.3, 0.08, 1.7, M.pcbK, 0, 0.14, 0, 0.02);
     k.box(1.1, 0.7, 0.5, M.alu, 0, 0.55, -0.5, 0.02);
@@ -94,19 +61,6 @@ const B = {
       k.g.add(l);
       k.box(0.05, 0.04, 0.05, M.copper, -2.85 + i * 0.315, 0.06, 0.12, 0);
     }
-  },
-  thrifty(k, out) {
-    k.box(1.6, 1.6, 0.6, M.abs, 0, 0.82, 0, 0.12);
-    k.cyl(0.42, 0.24, M.abs2, 0, 0.86, 0.4, 'z', 0.36);
-    k.cyl(0.24, 0.05, M.lens, 0, 0.86, 0.53, 'z');
-    k.ring(0.28, 0.03, M.steel, 0, 0.86, 0.52);
-    k.box(0.42, 0.16, 0.05, M.steel, 0, 0.4, -0.31, 0.05);
-    for (const x of [-0.6, 0.6]) k.screw(x, 1.42, 0.31, 0.07, 'z');
-    const m = print(1.5, 0.4, (g, T) => T('THRIFTY CAM', 0, 0, 0.16, {w: 800, c: '#f7b22c'}));
-    m.position.set(0, 0.24, 0.305);
-    k.g.add(m);
-    out.leds.push(led(0.6, 0.3, 0.3));
-    k.g.add(out.leds[0]);
   },
   jetson(k, out) {
     k.box(3.95, 0.07, 3.1, M.pcbK, 0, 0.24, 0, 0.02);
@@ -233,7 +187,10 @@ export function endMesh(conn, awg, color) {
     k.box(0.6, 0.3, 0.75, M.abs, 0, 0, 0.45, 0.07);
   } else if (conn === 'usbc') {
     k.box(0.3, 0.1, 0.2, M.steel, 0, 0, 0, 0.04);
-    k.box(0.46, 0.24, 0.6, M.abs, 0, 0, 0.36, 0.07);
+    k.box(0.78, 0.26, 0.42, M.abs, 0, 0, 0.27, 0.05);
+    k.box(0.4, 0.22, 0.4, M.abs, 0, 0, 0.62, 0.08);
+    // Thumb screws of a locking cable
+    for (const s of [-1, 1]) k.cyl(0.085, 0.3, M.steel, s * 0.3, 0, 0.6, 'z', 0.085, 14);
   } else if (conn === 'barrel') {
     k.cyl(0.11, 0.3, M.steel, 0, 0, 0, 'z');
     k.cyl(0.17, 0.5, M.rubber, 0, 0, 0.35, 'z', 0.12);

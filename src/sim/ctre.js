@@ -338,7 +338,8 @@ function vrm(k, out, d) {
 
 // Clear moulded case with a black label
 function clearCase(k, w, d, h, label, posts, draw, r = 0.2, body = M.shell) {
-  k.slab(rr(w - 0.14, d - 0.14, r - 0.06), 0.06, M.pcb, 0, h * 0.32, 0, {b: 0.005, holes: posts.map((p) => [...p, 0.15])});
+  const b = w < 1.5 ? 0.03 : 0.055;
+  k.slab(rr(w - 0.14, d - 0.14, r - 0.06), 0.06, M.pcb, 0, h * 0.32, 0, {b: 0.005, holes: posts.map((p) => [...p, 0.09])});
   const parts = [
     [0.2, 0.1, 0.22, -0.2, -0.12],
     [0.14, 0.08, 0.3, 0.24, 0.08],
@@ -347,8 +348,8 @@ function clearCase(k, w, d, h, label, posts, draw, r = 0.2, body = M.shell) {
     [0.08, 0.06, 0.05, 0.3, -0.24],
   ];
   for (const [a, b, c, x, z] of parts) k.box(a, b, c, M.chip, x, h * 0.32 + 0.08, z * (d / 1.4), 0.01);
-  k.slab(rr(w, d, r), h * 0.42, body, 0, 0, 0, {b: 0.05, holes: posts.map((p) => [...p, 0.085])});
-  k.slab(rr(w, d, r), h * 0.57, body, 0, h * 0.43, 0, {b: 0.06, holes: posts.map((p) => [...p, 0.085])});
+  k.slab(rr(w, d, r), h * 0.42, body, 0, 0, 0, {b, holes: posts.map((p) => [...p, 0.085])});
+  k.slab(rr(w, d, r), h * 0.57, body, 0, h * 0.43, 0, {b, holes: posts.map((p) => [...p, 0.085])});
   for (const [x, z] of posts) {
     k.add(new THREE.CylinderGeometry(0.14, 0.14, h * 0.94, 24, 1, true), body, x, h * 0.48, z);
     k.ring(0.11, 0.024, body, x, h * 0.985, z, 'y', 24);
@@ -420,12 +421,20 @@ function canivore(k, out) {
 
 function canrange(k, out) {
   const H = 0.71;
+  // Square label with a bite out of each side for the screw posts
+  const label = new THREE.Shape(),
+    A = Math.acos(0.06 / 0.15);
+  label.moveTo(-0.49, -0.56);
+  label.lineTo(0.49, -0.56).absarc(0.49, -0.49, 0.07, -Math.PI / 2, 0, false);
+  label.absarc(0.5, 0, 0.15, -A, A, true);
+  label.absarc(0.49, 0.49, 0.07, 0, Math.PI / 2, false).absarc(-0.49, 0.49, 0.07, Math.PI / 2, Math.PI, false);
+  label.absarc(-0.5, 0, 0.15, Math.PI - A, Math.PI + A, true).absarc(-0.49, -0.49, 0.07, Math.PI, Math.PI * 1.5, false);
   clearCase(
     k,
     1.36,
     1.36,
     H,
-    rr(1.12, 1.12, 0.07),
+    label,
     [
       [-0.5, 0],
       [0.5, 0],

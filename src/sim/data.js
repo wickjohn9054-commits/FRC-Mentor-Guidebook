@@ -203,17 +203,21 @@ export const CABLES = {
   usb: {name: 'USB cable', colors: ['#24272e'], kind: 'data'},
 };
 
+// Distance from the robot centre to the outer face of its frame rails
+export const CORNER = 14.75;
 // Swerve modules by Swerve Drive Specialties. Ratios from the YAGSL reference table, sizes in inches.
-// inside: footprint inside the frame rails. tread: wheel width.
+// inside: footprint inside the frame rails. tread: wheel width. sm: steering motors the maker supports.
 export const MODULES = {
   mk4i: {
     name: 'MK4i',
     steer: 150 / 7,
     drive: {L1: 8.1429, L2: 6.746, L3: 6.1224},
-    inside: [6.48, 6.48],
+    inside: [6.47, 6.47],
     tread: 1.5,
+    blue: true,
     belt: true,
-    note: 'Square module. Its motors are flipped to sit low beside the wheel, and a belt helps turn it.',
+    sm: ['x60'],
+    note: 'Square module. Its motors hang low beside the wheel, and a 15 mm belt turns the big aluminium steering pulley.',
   },
   mk4n: {
     name: 'MK4n',
@@ -221,8 +225,10 @@ export const MODULES = {
     drive: {'L1+': 7.125, 'L2+': 5.9028, 'L3+': 5.3571},
     inside: [4, 8],
     tread: 1.5,
+    belt: true,
     narrow: true,
-    note: 'Only 4 in wide inside the frame, which leaves room for a wide intake. Left and right modules are mirrored.',
+    sm: ['x60'],
+    note: 'Only 4 in wide inside the frame, which leaves room for a wide intake. Belt steering like the MK4i. Left and right modules are mirrored.',
   },
   mk5i: {
     name: 'MK5i',
@@ -230,7 +236,8 @@ export const MODULES = {
     drive: {R1: 7.03, R2: 6.03, R3: 5.27},
     inside: [6.45, 6.45],
     tread: 2.25,
-    note: 'Square module with a wider wheel for more grip. Steering is all gears, no belt.',
+    sm: ['x44', 'x60'],
+    note: 'Square module with a wider wheel for more grip. All its gears sit inside a sealed nylon housing.',
   },
   mk5n: {
     name: 'MK5n',
@@ -239,14 +246,20 @@ export const MODULES = {
     inside: [4, 6.5],
     tread: 2.25,
     narrow: true,
-    note: 'The narrow MK5: 4 in wide inside the frame, with the wide wheel and all-gear steering.',
+    sm: ['x44'],
+    note: 'The narrow MK5: 4 in wide inside the frame, with the wide wheel and sealed gear housing. It steers with an X44.',
   },
 };
-// Where each piece sits in the front-right corner, as distance right and back from the robot centre
-export function modulePlan(kind, steerMotor = 'x44') {
-  const m = MODULES[kind],
-    big = steerMotor === 'x60',
-    wheel = m.tread > 2 ? [11.45, 11.45] : [11.5, 11.5];
-  if (!m.narrow) return {wheel, drive: [12.45, 8.2], steer: big ? [8.2, 12.45] : [8.45, 12.4]};
-  return {wheel, drive: [12.5, kind === 'mk5n' ? 8.1 : 8.05], steer: big ? [10.95, 6.0] : [10.55, kind === 'mk5n' ? 7.15 : 6.9]};
+// Shaft centres measured on the maker's drawings, as inches in from the outer corner of the frame
+const SHAFTS = {
+  mk4i: {wheel: [2.62, 2.62], drive: [6.25, 2.23], steer: [2.23, 6.25]},
+  mk4n: {wheel: [2.62, 2.62], drive: [3.8, 6.02], steer: [2.18, 7.78]},
+  mk5i: {wheel: [2.63, 2.63], drive: [2.21, 6.25], steer: [6.25, 2.23]},
+  mk5n: {wheel: [2.62, 2.62], drive: [2.17, 6.32], steer: [4.12, 5.68]},
+};
+// Where each piece sits, as distance right and back from the robot centre, plus motor and encoder heights
+export function modulePlan(kind) {
+  const five = MODULES[kind].tread > 2,
+    at = Object.fromEntries(Object.entries(SHAFTS[kind]).map(([k, v]) => [k, v.map((d) => CORNER - d)]));
+  return {...at, motorY: five ? 2.24 : 1.66, encY: five ? 3.62 : 4.31};
 }

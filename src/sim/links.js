@@ -1,0 +1,124 @@
+// Where each part really comes from: the maker's or seller's own page, manual, CAD and video.
+// `from` says what the 3D shape was matched to. Shapes are redrawn, so no maker files or photos ship with the site.
+const CTRE = 'https://store.ctr-electronics.com/products/',
+  GUIDE = 'https://ctre.download/files/user-manual/',
+  CADS = 'https://github.com/CrossTheRoadElec/Device-CADs',
+  SDS = 'https://www.swervedrivespecialties.com/products/',
+  YT = 'https://www.youtube.com/watch?v=';
+
+const kraken = (n, wcp, video) => ({
+  from: 'dimension drawing and store photos',
+  page: CTRE + 'kraken-x' + n,
+  manual: 'https://docs.wcproducts.com/welcome/electronics/kraken-x' + n,
+  cad: `https://ctre.download/wcp/cad/${wcp}.step`,
+  video,
+});
+const beam = {
+  from: 'manual drawing',
+  page: 'https://cdn.automationdirect.com/static/specs/cutsheet/BTF1M-TDTL_cutsheet.pdf',
+  manual: 'https://cdn.automationdirect.com/static/manuals/btfinstructionmanual.pdf',
+};
+
+export const REAL_LINKS = {
+  battery: {
+    from: 'store photo and listed size',
+    page: 'https://andymark.com/products/mk-es17-12-12v-sla-battery-set-of-2',
+    manual: 'https://revrobotics.com/content/docs/ES17-12_User_Guide.pdf',
+    video: 'https://youtu.be/rbli7fgFqqw',
+  },
+  breaker: {from: 'store photos', page: 'https://www.andymark.com/products/surface-mount-120a-breaker-by-eaton-bussmann'},
+  pdh: {
+    from: 'dimension drawing and store photos',
+    page: 'https://www.revrobotics.com/rev-11-1850/',
+    manual: 'https://docs.revrobotics.com/ion-control-system/pdh/overview',
+    cad: 'https://cad.onshape.com/documents/7abd9d1f0938c06f65ca7ce7',
+  },
+  pdp: {from: 'official CAD', page: 'https://www.andymark.com/products/power-distribution-panel', cad: CADS},
+  pdp2: {from: 'official CAD', page: CTRE + 'pdp-2', manual: GUIDE + "PDP%202.0%20User's%20Guide.pdf", cad: CADS},
+  mpm: {
+    from: 'store photos and drawing',
+    page: 'https://revrobotics.com/rev-11-1956',
+    manual: 'https://docs.revrobotics.com/ion-control-system/mpm/overview',
+    drawing: 'https://www.revrobotics.com/content/docs/REV-11-1956-DR.pdf',
+  },
+  vrm: {
+    from: 'official CAD',
+    page: CTRE + 'voltage-regulator-module',
+    manual: GUIDE + "VRM%20User's%20Guide.pdf",
+    cad: CADS,
+  },
+  systemcore: {
+    from: 'official CAD and store photo',
+    page: 'https://andymark.com/products/limelight-systemcore',
+    manual: 'https://docs.wpilib.org/en/2027/docs/software/systemcore-info/systemcore-introduction.html',
+    cad: 'https://downloads.limelightvision.io/cad/SYSTEMCORE_SIMPLIFIED_STEP.step',
+  },
+  roborio: {
+    from: 'store photos',
+    page: 'https://andymark.com/products/ni-roborio-2-0',
+    manual: 'https://www.ni.com/docs/en-US/bundle/roborio-20-specs/page/specs.html',
+  },
+  radio: {
+    from: 'dimension drawing and store photos',
+    page: CTRE + 'frc-radio',
+    manual: 'https://frc-radio.vivid-hosting.net/',
+    cad: 'https://ctre.download/cad/VH-109.step',
+  },
+  canivore: {
+    from: 'official CAD',
+    page: CTRE + 'canivore',
+    manual: GUIDE + "CANivore%20User's%20Guide.pdf",
+    cad: CADS,
+    video: YT + '8nIbw_5fcC4',
+  },
+  canrange: {
+    from: 'official CAD',
+    page: CTRE + 'canrange',
+    manual: GUIDE + "CANrange%20User's%20Guide.pdf",
+    cad: CADS,
+    video: YT + 'm3moDLYhKPI',
+  },
+  candi: {from: 'official CAD', page: CTRE + 'candi', manual: GUIDE + "CANdi%20User's%20Guide.pdf", cad: CADS},
+  candle: {
+    from: 'official CAD',
+    page: CTRE + 'candle',
+    manual: GUIDE + "CANdle%20User's%20Guide.pdf",
+    cad: CADS,
+    video: YT + '3g9qQTNsCpk',
+  },
+  cancoder: {
+    from: 'manual and store photos',
+    page: CTRE + 'cancoder',
+    manual: GUIDE + "CANCoder%20User's%20Guide.pdf",
+    cad: 'https://ctre.download/cad/Cancoder_CAD.zip',
+    video: YT + '8nIbw_5fcC4',
+  },
+  x60: kraken(60, 'WCP-0940', 'https://www.youtube.com/shorts/L1ctC4ZPlGE'),
+  x44: kraken(44, 'WCP-0941'),
+  strip: {page: CTRE + '1m-3-3ft-addressable-led-reel'},
+  term: {page: CTRE + '120-ohm-axial-resistors'},
+  beamTx: beam,
+  beamRx: beam,
+  limelight: {
+    from: 'official CAD and drawing',
+    page: 'https://limelightvision.io/products/limelight-4',
+    manual: 'https://docs.limelightvision.io/docs/docs-limelight/getting-started/limelight-4',
+    cad: 'https://downloads.limelightvision.io/cad/LIMELIGHT4CAD_STEP.stp',
+    video: YT + 'QXU7Co__Xdc',
+  },
+  thrifty: {
+    from: 'store photos',
+    page: 'https://thethriftybot.com/products/thriftycam',
+    manual: 'https://docs.thethriftybot.com/thriftycam',
+  },
+  jetson: {
+    from: 'published layout',
+    page: 'https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html',
+  },
+  mk4i: {from: 'official CAD and store photos', page: SDS + 'mk4i-swerve-module', video: YT + 'TgZVYqgjRPA'},
+  mk4n: {from: 'layout drawing, assembly guide and store photos', page: SDS + 'mk4n-swerve-module'},
+  mk5i: {from: 'layout drawing and store photos', page: SDS + 'mk5i-swerve-module', video: YT + 'iAqVKeCJY5Y'},
+  mk5n: {from: 'layout drawing and store photos', page: SDS + 'mk5n-swerve-module', video: YT + 's0kIQSpX38E'},
+};
+
+export const LINK_NAMES = {page: 'Product page', manual: 'Manual', drawing: 'Drawing', cad: 'CAD', video: 'Video'};

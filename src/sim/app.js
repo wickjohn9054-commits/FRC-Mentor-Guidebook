@@ -2,6 +2,7 @@
 import {Sim, inspect} from './engine.js';
 import {View} from './view.js';
 import {PARTS, CATS} from './parts.js';
+import {REAL_LINKS, LINK_NAMES} from './links.js';
 import {AWG, GAUGES, WIRE_TYPES, FUSES, FAMILIES, CONN, CABLES, MODULES, fuseName, fuseKey, minGauge} from './data.js';
 import {
   SCENES,
@@ -350,6 +351,22 @@ export function mount(host, {start} = {}) {
     ['meter', 'Meter'],
     ['move', 'Move'],
   ];
+  // Links to the maker's own pages for a part or swerve module
+  function realPart(key) {
+    const l = REAL_LINKS[key];
+    if (!l) return [];
+    return [
+      h('h3', {style: 'margin-top:14px'}, 'See the real one'),
+      h(
+        'div',
+        {cls: 'fs-row fs-links'},
+        Object.entries(LINK_NAMES)
+          .filter(([k]) => l[k])
+          .map(([k, n]) => h('a', {href: l[k], target: '_blank', rel: 'noopener noreferrer'}, n + ' ↗')),
+      ),
+      l.from && h('p', {cls: 'fs-mu fs-sm'}, `This model was drawn to match the ${l.from}.`),
+    ].filter(Boolean);
+  }
   // Close-up of a part or a swerve module, away from the rest of the build
   function closeUp(t) {
     if (t) {
@@ -1405,6 +1422,7 @@ export function mount(host, {start} = {}) {
           d.tips.map((t) => h('li', {}, t)),
         ),
       );
+    out.push(...realPart(d.type));
     out.push(
       h(
         'div',
@@ -2229,11 +2247,8 @@ export function mount(host, {start} = {}) {
       row(
         'Steer motor',
         pick(
-          opt.sm,
-          [
-            ['x44', 'Kraken X44'],
-            ['x60', 'Kraken X60'],
-          ],
+          m.sm.includes(opt.sm) ? opt.sm : m.sm[0],
+          m.sm.map((k) => [k, PARTS[k].short]),
           (v) => set('sm', v),
           'Steer motor',
         ),
@@ -2244,6 +2259,7 @@ export function mount(host, {start} = {}) {
         `${m.note} Steering ${m.steer.toFixed(1)}:1. Free speed ${((rpm / ratio / 60) * Math.PI * (4 / 12)).toFixed(1)} ft/s.`,
       ),
       btn('Look inside this module', () => closeUp({module: 'FR'}), 'p'),
+      ...realPart(opt.module),
     );
   }
 

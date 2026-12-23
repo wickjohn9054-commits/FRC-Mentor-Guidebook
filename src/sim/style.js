@@ -41,6 +41,8 @@ export default `
 .fs-btn:hover{border-color:var(--cy)}.fs-btn:disabled{opacity:.45;cursor:default}
 .fs-btn.p{background:var(--ye);border-color:var(--ye);color:#1b1a08}.fs-btn.x{color:var(--bad)}
 .fs-row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.fs-links a{padding:7px 10px;border:1px solid var(--ln);border-radius:8px;color:inherit;text-decoration:none;font-weight:600;font-size:13px}
+.fs-links a:hover,.fs-links a:focus-visible{background:rgba(127,140,160,.16)}
 .fs-mu{color:var(--mu)}.fs-sm{font-size:13.5px}
 .fs-step{border-top:1px solid var(--ln);padding:12px 0}
 .fs-step>button{display:flex;gap:10px;width:100%;text-align:left;background:none;border:0;padding:0;align-items:flex-start;font-weight:650}

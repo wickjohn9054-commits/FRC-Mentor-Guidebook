@@ -4,9 +4,10 @@ import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import {M, Kit, rr, print, flat, led, weid, rj45} from './kit.js';
 import {CTRE} from './ctre.js';
+import {VISION} from './vision.js';
 
 const HALF = Math.PI / 2;
-const decal = (k, w, d, y, draw, x = 0, z = 0) => k.g.add(flat(print(w, d, draw), x, y, z));
+const decal = (k, w, d, y, draw, x = 0, z = 0, res) => k.g.add(flat(print(w, d, draw, res), x, y, z));
 const ico = '#d9dcdf';
 
 // Lever clamp: coloured housing with an orange lever. s = side the wire enters (+1 or -1 along x)
@@ -66,9 +67,9 @@ function pdh(k, out, d) {
     0,
     {b: 0.05},
   );
-  k.slab(rr(1.3, 0.78, 0.08), 0.12, M.deck, 0.19, top + 0.1, 2.72, {b: 0.05});
-  k.slab(rr(1.06, 0.56, 0.05), 0.02, M.glass, 0.19, top + 0.215, 2.72, {b: 0.005});
-  out.disp = {w: 0.98, h: 0.46, pos: [0.19, top + 0.24, 2.72]};
+  k.slab(rr(1.3, 0.78, 0.08), 0.06, M.deck, 0.19, top + 0.12, 2.72, {b: 0.025, holes: [[0, 0, 1.0, 0.52, 0.03]]});
+  k.slab(rr(1.0, 0.52, 0.03), 0.02, M.smoke, 0.19, top + 0.13, 2.72, {b: 0});
+  out.disp = {w: 0.92, h: 0.43, pos: [0.19, top + 0.155, 2.72]};
   for (const p of d.ports) {
     const [x, , z] = p.pos,
       s = Math.sign(x);
@@ -185,71 +186,186 @@ function pdh(k, out, d) {
   k.g.add(out.leds[0]);
 }
 
+// Six-channel module: staggered fuse slots, output levers down one side and a pair of input levers at the end
+function mpm(k, out, d) {
+  const W = 1.875,
+    D = 3.375,
+    x = W / 2,
+    z = D / 2,
+    top = 0.86;
+  k.slab(
+    [
+      [-x + 0.12, -z],
+      [x - 0.12, -z],
+      [x, -z + 0.12],
+      [x, z - 0.12],
+      [x - 0.12, z],
+      [-x + 0.12, z],
+      [-x, z - 0.12],
+      [-x, -z + 0.12],
+    ],
+    0.2,
+    M.abs,
+    0,
+    0,
+    0,
+    {b: 0.02, holes: [-0.745, 0.745].flatMap((a) => [-1.46, 1.46].map((b) => [a, b, 0.105]))},
+  );
+  // Shell with its four corners notched out for the mounting screws
+  const n = (a, b, c) => [
+    [-b, -a],
+    [b, -a],
+    [b, -a + c],
+    [x, -a + c + 0.14],
+    [x, a - c - 0.14],
+    [b, a - c],
+    [b, a],
+    [-b, a],
+    [-b, a - c],
+    [-x, a - c - 0.14],
+    [-x, -a + c + 0.14],
+    [-b, -a + c],
+  ];
+  k.slab(n(z, 0.56, 0.36), 0.66, M.abs, 0, 0.1, 0, {b: 0.1});
+  k.slab(rr(1.22, D - 0.03, 0.05), top - 0.45, M.deck, 0, 0.45, 0, {b: 0.05});
+  k.slab(
+    [
+      [0.3, 0.58],
+      [0.88, 0.58],
+      [0.9, 1.1],
+      [0.58, 1.34],
+      [0.3, 1.34],
+    ],
+    top - 0.5,
+    M.abs,
+    0,
+    0.45,
+    0,
+    {b: 0.06},
+  );
+  for (const p of d.ports)
+    if (p.slot)
+      for (const [o, m] of [
+        [-0.07, M.wred],
+        [0.07, M.abs2],
+      ])
+        clamp(k, 0.68, 0.4, p.pos[2] + o, 1, 0.62, 0.5, 0.136, m);
+  k.box(0.66, 0.36, 1.72, M.abs, 0.6, 0.25, -0.36, 0.02);
+  // Input clamps
+  for (const [a, m] of [
+    [-0.17, M.wred],
+    [0.18, M.abs2],
+  ]) {
+    k.box(0.34, 0.72, 0.92, m, a, 0.62, 1.2, 0.02);
+    k.box(0.26, 0.02, 0.14, M.hole, a, 0.985, 0.83, 0);
+    k.slab(rr(0.27, 0.84, 0.06), 0.11, M.lever, a, 0.99, 1.36, {b: 0.025, rx: 0.06});
+    k.cyl(0.045, 0.02, M.hole, a, 1.095, 1.46, 'y', 0.045, 14);
+    k.cyl(0.12, 0.02, M.hole, a, 0.52, 1.664, 'z', 0.12, 18);
+  }
+  for (const s of d.slots) {
+    const [a, , b] = s.pos;
+    k.slab(rr(0.55, 0.17, 0.015), 0.012, M.hole, a, top + 0.004, b, {b: 0});
+    // Curled fuse contacts at each end of the slot
+    for (const q of [-1, 1]) k.ring(0.042, 0.011, M.nickel, a + q * 0.17, top + 0.02, b, 'y', 14);
+    const l = led(0.297, top + 0.012, b, true);
+    l.scale.set(0.7, 0.6, 1.1);
+    out.slotLed[s.id] = l;
+    k.g.add(l);
+  }
+  decal(k, 1.22, D, top + 0.008, (g, T) => {
+    T('MINI POWER MODULE', 0, -1.38, 0.105, {w: 800, c: '#f2f4f5'});
+    for (const s of d.slots) {
+      const [a, , b] = s.pos,
+        x0 = a + 0.28;
+      g.fillStyle = '#eceef0';
+      g.beginPath();
+      g.roundRect(x0, b - 0.055, 0.35 - x0, 0.115, 0.035);
+      g.fill();
+      T(s.id.slice(1), 0.215, b, 0.09, {c: '#15171a', w: 700, r: -HALF});
+    }
+    T('+     INPUT     −', 0, 0.67, 0.085, {w: 700});
+  });
+  out.leds.push(led(0.16, top + 0.012, 0.67));
+  out.leds[0].scale.setScalar(0.4);
+  k.g.add(out.leds[0]);
+}
+
 // Oblong ridge, ears, rivets and yellow print follow the 185-series surface-mount breaker
+// Eaton Bussmann 285 series: glossy base, bare studs on plated pads, textured cover and a yellow reset flag
 function breaker(k, out) {
-  k.slab(rr(2.0, 3.1, 0.24), 0.36, M.abs, 0, 0, 0, {
-    b: 0.06,
+  k.slab(rr(1.98, 3.0, 0.16), 0.36, M.jet, 0, 0, 0, {
+    b: 0.045,
     holes: [
-      [-0.62, -1.2, 0.15],
-      [0.62, 1.2, 0.15],
+      [-0.6, -1.12, 0.13],
+      [0.6, 1.12, 0.13],
     ],
   });
   for (const s of [-1, 1]) {
-    k.slab(rr(0.86, 0.72, 0.16), 0.2, M.abs, s * 0.5, 0.33, s * 1.16, {b: 0.05, holes: [[s * 0.12, s * 0.04, 0.17]]});
-    k.slab(rr(0.94, 0.8, 0.3), 0.14, M.abs, -s * 0.46, 0.33, s * 1.12, {b: 0.05});
-    k.box(0.08, 0.34, 0.66, M.abs, s * 0.02, 0.5, s * 1.08, 0.03);
-    // Stud, nut and the rubber boot sitting on top
-    k.cyl(0.3, 0.05, M.steel, -s * 0.42, 0.5, s * 1.2);
-    k.cyl(0.23, 0.16, M.steel, -s * 0.42, 0.64, s * 1.2, 'y', 0.23, 6);
-    k.cyl(0.32, 0.3, M.rubber, -s * 0.42, 0.88, s * 1.2, 'y', 0.29, 28);
-    k.cyl(0.29, 0.14, M.rubber, -s * 0.42, 1.1, s * 1.2, 'y', 0.17, 28);
+    // One corner carries the terminal, the other the mounting hole, with a wall between
+    k.slab(rr(1.02, 0.86, 0.1), 0.12, M.jet, -s * 0.44, 0.34, s * 1.04, {b: 0.03});
+    k.box(0.09, 0.42, 0.74, M.jet, s * 0.12, 0.5, s * 1.08, 0.03);
+    k.slab(rr(0.66, 0.66, 0.03), 0.05, M.nickel, -s * 0.42, 0.455, s * 1.12, {b: 0.012});
+    k.cyl(0.26, 0.04, M.nickel, -s * 0.42, 0.525, s * 1.12, 'y', 0.26, 32);
+    k.cyl(0.24, 0.035, M.nickel, -s * 0.42, 0.56, s * 1.12, 'y', 0.24, 32);
+    k.cyl(0.215, 0.17, M.nickel, -s * 0.42, 0.66, s * 1.12, 'y', 0.225, 6);
+    k.cyl(0.118, 0.5, M.nickel, -s * 0.42, 0.82, s * 1.12, 'y', 0.118, 24);
+    for (let i = 0; i < 6; i++) k.ring(0.119, 0.011, M.nickel, -s * 0.42, 0.79 + i * 0.045, s * 1.12, 'y', 22);
+    k.cyl(0.095, 0.03, M.nickel, -s * 0.42, 1.08, s * 1.12, 'y', 0.115, 24);
+    // Rubber boot folded off to the side on its strap
     k.tube(
       [
-        [-s * 0.72, 0.78, s * 1.2],
-        [-s * 0.98, 0.98, s * 1.0],
-        [-s * 1.02, 1.0, s * 0.6],
-        [-s * 0.94, 0.86, s * 0.3],
+        [-s * 0.94, 0.72, s * 0.5],
+        [-s * 1.12, 0.8, s * 0.62],
+        [-s * 1.22, 0.62, s * 0.9],
+        [-s * 1.26, 0.34, s * 1.16],
       ],
-      0.035,
+      0.045,
       M.rubber,
     );
+    k.cyl(0.25, 0.3, M.rubber, -s * 1.34, 0.16, s * 1.36, 'y', 0.34, 32);
+    k.cyl(0.21, 0.03, M.rubber, -s * 1.34, 0.32, s * 1.36, 'y', 0.24, 32);
   }
-  k.slab(rr(1.9, 1.72, 0.2), 0.62, M.abs, 0, 0.3, 0, {b: 0.08});
-  k.slab(rr(1.84, 1.66, 0.26), 0.22, M.abs, 0, 0.88, 0, {b: 0.05});
-  for (const x of [-0.72, 0.72])
-    for (const z of [-0.63, 0.63]) {
-      k.cyl(0.14, 0.02, M.hole, x, 1.095, z, 'y', 0.14, 24);
-      k.add(new THREE.SphereGeometry(0.115, 16, 8, 0, Math.PI * 2, 0, HALF).scale(1, 0.45, 1), M.satin, x, 1.1, z);
+  k.slab(rr(1.9, 1.62, 0.16), 0.56, M.jet, 0, 0.3, 0, {b: 0.04});
+  k.slab(rr(1.94, 1.66, 0.2), 0.25, M.shellK, 0, 0.84, 0, {b: 0.045});
+  for (const x of [-0.74, 0.74])
+    for (const z of [-0.6, 0.6]) {
+      k.cyl(0.165, 0.012, M.hole, x, 1.09, z, 'y', 0.165, 28);
+      k.cyl(0.13, 0.03, M.jet, x, 1.1, z, 'y', 0.14, 28);
+      k.add(new THREE.SphereGeometry(0.075, 16, 8, 0, Math.PI * 2, 0, HALF).scale(1, 0.4, 1), M.jet, x, 1.114, z);
     }
-  k.slab(rr(1.86, 0.42, 0.21), 0.24, M.abs, 0, 1.08, 0, {b: 0.05});
-  decal(k, 1.84, 1.6, 1.106, (g, T) => {
-    const y = '#c9d24a';
-    T('185120F', 0, -0.68, 0.115, {c: y});
-    T('120 AMPERE', 0, -0.52, 0.125, {c: y});
-    T('THERMAL CIRCUIT BREAKER', 0, -0.35, 0.1, {c: y});
-    T('42 VOLTS DC MAXIMUM', 0, 0.36, 0.1, {c: y});
-    T('IGNITION PROTECTED', 0, 0.5, 0.1, {c: y});
-    T('WATERPROOF', 0, 0.64, 0.1, {c: y});
+  // Bridge over the reset flag, with the red trip button at one end
+  k.slab(rr(1.92, 0.4, 0.19), 0.12, M.shellK, 0, 1.24, 0, {b: 0.035});
+  k.slab(rr(1.28, 0.36, 0.17), 0.18, M.shellK, 0.3, 1.08, -0.01, {b: 0.02});
+  k.cyl(0.14, 0.16, M.shellK, -0.76, 1.16, 0, 'y', 0.14, 24);
+  decal(k, 1.84, 1.6, 1.094, (g, T) => {
+    const y = '#b9c04a';
+    T('285120F', -0.08, -0.68, 0.115, {c: y, w: 500});
+    T('120 AMPERE', -0.08, -0.53, 0.125, {c: y, w: 500});
+    T('THERMAL CIRCUIT BREAKER', 0, -0.37, 0.1, {c: y, w: 500});
+    T('42 VOLTS DC MAXIMUM', 0.1, 0.38, 0.1, {c: y, w: 600});
+    T('IGNITION PROTECTED', 0.12, 0.52, 0.1, {c: y, w: 500});
+    T('WATERPROOF', 0.12, 0.66, 0.1, {c: y, w: 500});
   });
-  const btn = new THREE.Mesh(new RoundedBoxGeometry(0.3, 0.34, 0.2, 3, 0.09), M.wred);
-  btn.position.set(0.6, 1.45, 0);
+  const btn = new THREE.Mesh(new RoundedBoxGeometry(0.34, 0.34, 0.19, 4, 0.09), M.wred);
+  btn.position.set(0.66, 1.45, 0);
   btn.castShadow = true;
   k.g.add(btn);
   const pv = new THREE.Group();
-  pv.position.set(0.24, 1.2, 0.18);
+  pv.position.set(-0.72, 1.16, 0.06);
   const k2 = new Kit();
-  k2.cyl(0.1, 0.1, M.satin, 0, 0, 0);
-  k2.box(0.96, 0.09, 0.1, M.satin, -0.46, 0, 0.03, 0.03);
-  k2.box(0.16, 0.13, 0.13, M.satin, -0.92, 0, 0.04, 0.03);
-  pv.add(k2.done());
+  k2.cyl(0.13, 0.12, M.flag, 0, 0, 0, 'y', 0.13, 24);
+  k2.box(0.86, 0.12, 0.2, M.flag, 0.5, 0, 0.05, 0.03);
+  const lab = print(0.46, 0.13, (g, T) => T('RESET', 0, 0, 0.125, {w: 700, c: '#8c7a10'}), 200);
+  flat(lab, 0.54, 0.0625, 0.05);
+  pv.add(k2.done(), lab);
   k.g.add(pv);
   out.lever = pv;
   out.btn = btn;
   for (const [t, x, z] of [
-    ['BAT', 0.05, -1.42],
-    ['AUX', -0.05, 1.42],
+    ['BATT', 0.02, -1.3],
+    ['AUX', -0.02, 1.3],
   ])
-    decal(k, 0.6, 0.2, 0.475, (g, T) => T(t, 0, 0, 0.13, {w: 800, c: '#8d9197'}), x, z);
+    decal(k, 0.5, 0.18, 0.464, (g, T) => T(t, 0, 0, 0.12, {w: 600, c: '#5b5f66', r: HALF}), x, z);
 }
 
 function sb50(k, z0, mat) {
@@ -278,40 +394,47 @@ function sb50(k, z0, mat) {
   for (const x of [-0.33, 0.33]) k.box(0.36, 0.34, 0.03, M.hole, x, 0.45, z0 + 0.915, 0.01);
   for (const x of [-0.33, 0.33]) k.box(0.2, 0.05, 0.1, M.steel, x, 0.45, z0 + 0.9, 0.01, 0.2);
 }
+// 12 V 18 Ah sealed battery, 7.13 × 2.99 × 6.57 in, with the usual SB50 lead
 function battery(k) {
-  k.box(7.1, 5.5, 3.0, M.bone, 0, 2.75, 0, 0.09);
-  k.box(7.14, 0.1, 3.04, M.bone, 0, 5.42, 0, 0.04);
-  k.box(7.02, 0.26, 2.92, M.bone, 0, 5.58, 0, 0.05);
-  // Lid is raised except at the two terminal corners
+  k.box(7.1, 5.6, 2.96, M.bone, 0, 2.8, 0, 0.07);
+  k.box(7.13, 0.05, 2.99, M.bone, 0, 5.55, 0, 0.02);
+  k.box(7.06, 0.3, 2.92, M.bone, 0, 5.73, 0, 0.05);
+  // Lid: raised along the back and in the middle, open at both terminal corners
   k.slab(
     [
-      [-3.5, -1.45],
-      [3.5, -1.45],
-      [3.5, 0.2],
-      [2.45, 0.2],
-      [2.45, 1.42],
-      [-2.45, 1.42],
-      [-2.45, 0.2],
-      [-3.5, 0.2],
+      [-3.5, -1.44],
+      [3.5, -1.44],
+      [3.5, 0.0],
+      [2.4, 0.0],
+      [2.4, 1.42],
+      [-2.0, 1.42],
+      [-2.0, 0.0],
+      [-3.5, 0.0],
     ],
-    0.82,
+    0.74,
     M.bone,
     0,
-    5.66,
+    5.83,
     0,
-    {b: 0.07},
+    {b: 0.05},
   );
-  for (let i = 0; i < 6; i++) k.box(0.9, 0.012, 0.9, M.bone, -2.0 + (i % 3) * 2, 6.485, i < 3 ? -0.9 : 0.45, 0);
-  for (const x of [-2.45, -1.2, 1.2, 2.45]) k.box(0.1, 0.5, 0.16, M.bone, x, 5.2, 1.52, 0.03);
+  // Two open pockets with the vent caps inside
+  k.box(3.0, 0.5, 0.02, M.hole, 0.72, 6.18, 1.42, 0);
+  k.box(3.1, 0.06, 0.12, M.bone, 0.72, 6.46, 1.42, 0.02);
+  k.box(3.1, 0.06, 0.12, M.bone, 0.72, 5.9, 1.42, 0.02);
+  for (const x of [-0.8, 0.62, 2.24]) k.box(0.08, 0.6, 0.12, M.bone, x, 6.18, 1.42, 0.02);
+  for (const x of [-0.12, 1.4]) k.cyl(0.42, 0.3, M.bone, x, 6.05, 1.2, 'y', 0.42, 28);
+  k.box(6.5, 0.01, 0.02, M.hole, 0, 6.571, -0.55, 0);
   for (const s of [-1, 1]) {
-    k.box(0.72, 0.2, 0.78, s < 0 ? M.wred : M.chip, s * 2.95, 5.78, 0.82, 0.05);
-    k.box(0.42, 0.5, 0.09, M.steel, s * 2.95, 6.06, 0.72, 0.02);
-    k.cyl(0.16, 0.1, M.steel, s * 2.95, 6.12, 0.82, 'z', 0.16, 6);
-    k.ring(0.17, 0.05, M.copper, s * 2.95, 6.12, 0.9, 'z', 24);
+    k.box(0.8, 0.02, 0.8, s < 0 ? M.chip : M.wred, s * 2.98, 5.885, 0.86, 0);
+    k.box(0.42, 0.5, 0.07, M.nickel, s * 2.95, 6.1, 0.74, 0.02);
+    k.cyl(0.17, 0.12, M.nickel, s * 2.95, 6.14, 0.84, 'z', 0.17, 6);
+    k.cyl(0.09, 0.3, M.nickel, s * 2.95, 6.14, 0.9, 'z', 0.09, 16);
+    k.ring(0.17, 0.05, M.copper, s * 2.95, 6.14, 0.92, 'z', 24);
   }
   for (const [s, m] of [
-    [-1, M.red],
-    [1, M.rubber],
+    [1, M.red],
+    [-1, M.rubber],
   ]) {
     k.tube(
       [
@@ -339,23 +462,69 @@ function battery(k) {
   }
   sb50(k, 2.92, M.blue);
   const m = print(
-    6.4,
-    4.2,
+    6.6,
+    4.6,
     (g, T) => {
-      const c = '#15181b';
-      T('12V 18Ah', -1.1, -0.9, 0.86, {w: 900, c});
-      T('SEALED LEAD-ACID BATTERY', -1.0, -0.2, 0.26, {w: 700, c});
-      T('NON-SPILLABLE · RECHARGEABLE', -1.0, 0.16, 0.2, {c});
-      T('Charge at 14.4 to 14.6 V, 25 °C', -1.0, 0.46, 0.17, {c});
-      T('⚠  Do not short the terminals', -1.0, 0.8, 0.2, {w: 700, c});
+      const c = '#26282b',
+        t = (s, x, y, h, w = 600, a = 'left') => T(s, x, y, h, {w, c, a});
+      t('12V 18Ah', -3.0, -1.55, 0.68, 900);
+      t('AGM NON-SPILLABLE BATTERY', -3.0, -0.86, 0.19, 600);
+      t('ES17-12', -3.0, -0.42, 0.42, 800);
+      t('12V-15.3AH/5HR', -3.0, -0.02, 0.23, 700);
+      t('12V-18AH/20HR', -3.0, 0.28, 0.23, 700);
+      [
+        'SEALED LEAD-ACID. CONTAINS SULFURIC ACID.',
+        'DO NOT SHORT THE TERMINALS.',
+        'DO NOT CHARGE IN A GAS-TIGHT CONTAINER.',
+        'NEVER USE A CRACKED OR LEAKING BATTERY.',
+        'WASH HANDS AFTER HANDLING.',
+      ].forEach((q, i) => t(q, -3.0, 0.76 + i * 0.2, 0.125));
+      t('CHARGING INSTRUCTIONS (25°C)', 0.55, -1.72, 0.12, 700);
+      g.strokeStyle = c;
+      g.lineWidth = 0.015;
+      g.strokeRect(0.55, -1.6, 2.5, 0.72);
+      g.beginPath();
+      for (const y of [-1.36, -1.12]) {
+        g.moveTo(0.55, y);
+        g.lineTo(3.05, y);
+      }
+      for (const x of [1.45, 2.25]) {
+        g.moveTo(x, -1.6);
+        g.lineTo(x, -0.88);
+      }
+      g.stroke();
+      [
+        ['APPLICATION', 'VOLTAGE', 'CURRENT'],
+        ['STANDBY', '13.5-13.8', '0.3 CAP.'],
+        ['CYCLE USE', '14.4-15.0', '0.3 CAP.'],
+      ].forEach((r, y) => r.forEach((q, x) => t(q, [0.6, 1.5, 2.3][x], -1.48 + y * 0.24, 0.115)));
+      g.fillStyle = c;
+      g.fillRect(0.55, -0.72, 2.5, 0.24);
+      T('⚠ DANGER / POISON', 1.8, -0.59, 0.17, {w: 800, c: '#c3c6c8'});
+      t('SHIELD EYES   NO SPARKS   ACID BURNS', 0.55, -0.34, 0.12);
+      g.strokeRect(0.55, -0.18, 2.5, 0.01);
+      T('Pb', 1.0, 1.42, 0.62, {w: 500, c});
+      g.lineWidth = 0.035;
+      g.beginPath();
+      g.moveTo(0.72, 0.28);
+      g.lineTo(1.28, 1.02);
+      g.moveTo(1.28, 0.28);
+      g.lineTo(0.72, 1.02);
+      g.moveTo(0.8, 0.42);
+      g.lineTo(0.88, 0.9);
+      g.lineTo(1.12, 0.9);
+      g.lineTo(1.2, 0.42);
+      g.closePath();
+      g.stroke();
+      // Team sticker
       g.fillStyle = '#e9c53a';
-      g.fillRect(1.35, -1.5, 1.7, 0.95);
-      T('BATTERY', 2.2, -1.25, 0.2, {c, w: 800});
-      T('04', 2.2, -0.85, 0.5, {c, w: 900});
+      g.fillRect(1.65, 0.3, 1.4, 1.1);
+      T('BATTERY', 2.35, 0.52, 0.2, {c, w: 800});
+      T('04', 2.35, 1.0, 0.56, {c, w: 900});
     },
-    120,
+    150,
   );
-  m.position.set(0, 2.9, 1.506);
+  m.position.set(0, 2.85, 1.486);
   k.g.add(m);
 }
 
@@ -380,7 +549,7 @@ function oled() {
   return t;
 }
 // A keyed three-way Molex SL socket seen from above
-const slHole = (x, z) => [x, z, 0.235, 0.42, 0.02];
+const slHole = (x, z) => [x, z, 0.235, 0.42, 0.03];
 function systemcore(k, out, d) {
   const T0 = 0.9,
     can = d.ports.filter((p) => p.kind === 'can'),
@@ -392,7 +561,7 @@ function systemcore(k, out, d) {
   k.slab(rr(5.335, 2.815, 0.17), 0.4, M.abs, 0, 0, 0, {b: 0.03});
   k.slab(rr(5.28, 2.76, 0.17), 0.05, M.hole, 0, 0.38, 0, {b: 0});
   k.slab(rr(5.335, 2.815, 0.17), T0 - 0.41, M.abs, 0, 0.41, 0, {
-    b: 0.045,
+    b: 0.025, // less than half the gap between sockets, or the holes merge and close
     seg: 12,
     holes: [
       ...can.map((p) => [p.pos[0], cz, 0.26, 0.26, 0.03]),
@@ -400,23 +569,32 @@ function systemcore(k, out, d) {
       [-0.835, cz + 0.02, 0.56, 0.34, 0.1],
       [-2.36, 0.85, 0.27, 0.27, 0.03],
       ...io.map((p) => slHole(p.pos[0], 1.08)),
-      ...[2.03, 2.32].map((x) => [x, 0.72, 0.2, 0.44, 0.02]),
-      ...[-2.52, 2.52].flatMap((x) => [-1.26, 1.26].map((z) => [x, z, 0.1])),
+      ...[2.03, 2.32].map((x) => [x, 0.72, 0.2, 0.44, 0.03]),
     ],
   });
+  for (const x of [-2.545, 2.545]) for (const z of [-1.285, 1.285]) k.cyl(0.085, 0.004, M.hole, x, T0 + 0.001, z, 'y', 0.085, 24);
   k.box(5.0, 0.03, 2.5, M.hole, 0, 0.62, 0, 0);
   // Raised collars around the sockets
   const collar = (x, z, w, h, t = 0.045) =>
     k.slab(rr(w + t * 2, h + t * 2, 0.05), 0.05, M.abs, x, T0 - 0.005, z, {b: 0.012, holes: [[0, 0, w, h, 0.03]]});
+  // Molex SL sockets: side by side pins for CAN, a keyed back wall and gold posts
   const pins = (x, z, n, dz, dx = 0) => {
-    for (let i = 0; i < n; i++) k.box(0.032, 0.24, 0.032, M.gold, x + dx * (i - (n - 1) / 2), 0.73, z + dz * (i - (n - 1) / 2), 0);
+    for (let i = 0; i < n; i++) k.box(0.034, 0.24, 0.034, M.gold, x + dx * (i - (n - 1) / 2), 0.73, z + dz * (i - (n - 1) / 2), 0);
+  };
+  const well = (x, z, w, h) => {
+    for (const s of [-1, 1]) {
+      k.box(0.02, 0.27, h, M.satin, x + s * (w / 2 - 0.005), 0.755, z, 0);
+      k.box(w, 0.27, 0.02, M.satin, x, 0.755, z + s * (h / 2 - 0.005), 0);
+    }
   };
   for (const p of can) {
     collar(p.pos[0], cz, 0.26, 0.26);
-    k.box(0.26, 0.24, 0.05, M.satin, p.pos[0], 0.76, cz - 0.11, 0);
+    well(p.pos[0], cz, 0.26, 0.26);
+    for (const s of [-1, 1]) k.box(0.05, 0.25, 0.05, M.satin, p.pos[0] + s * 0.1, 0.76, cz - 0.1, 0);
     pins(p.pos[0], cz + 0.02, 2, 0, 0.1);
   }
   collar(-2.36, 0.85, 0.27, 0.27);
+  well(-2.36, 0.85, 0.27, 0.27);
   pins(-2.36, 0.85, 2, 0.1);
   k.slab(rr(io.length * 0.29 + 0.1, 0.56, 0.06), 0.05, M.abs, (io[0].pos[0] + io[5].pos[0]) / 2, T0 - 0.005, 1.08, {
     b: 0.012,
@@ -424,16 +602,21 @@ function systemcore(k, out, d) {
   });
   for (const p of io) {
     pins(p.pos[0], 1.08, 3, 0.1);
-    for (const s of [-1, 1]) k.box(0.05, 0.3, 0.12, M.satin, p.pos[0] + s * 0.105, 0.78, 0.94, 0);
+    well(p.pos[0], 1.08, 0.235, 0.42);
+    k.box(0.05, 0.27, 0.1, M.satin, p.pos[0] - 0.09, 0.77, 0.93, 0);
+    for (const s of [-0.09, 0.09]) k.box(0.05, 0.27, 0.07, M.satin, p.pos[0] + 0.09, 0.77, 1.08 + s * 1.7, 0);
   }
   k.slab(rr(0.58, 0.56, 0.05), 0.05, M.abs, 2.175, T0 - 0.005, 0.72, {
     b: 0.012,
     holes: [
-      [-0.145, 0, 0.2, 0.44, 0.02],
-      [0.145, 0, 0.2, 0.44, 0.02],
+      [-0.145, 0, 0.2, 0.44, 0.03],
+      [0.145, 0, 0.2, 0.44, 0.03],
     ],
   });
-  for (const x of [2.03, 2.32]) pins(x, 0.72, 4, 0.09);
+  for (const x of [2.03, 2.32]) {
+    pins(x, 0.72, 4, 0.09);
+    well(x, 0.72, 0.2, 0.44);
+  }
   // Power: a 2 × 2 Micro-Fit socket sitting low in its well
   k.box(0.28, 0.26, 0.28, M.satin, pw[0], 0.75, -1.06, 0.01);
   for (const a of [-0.065, 0.065]) for (const b of [-0.065, 0.065]) k.box(0.09, 0.01, 0.09, M.hole, pw[0] + a, 0.882, -1.06 + b, 0);
@@ -501,6 +684,10 @@ function systemcore(k, out, d) {
     T('+', -2.12, 0.78, 0.1);
     T('−', -2.12, 0.92, 0.1);
     T('S', -0.18, 0.96, 0.09);
+    T('C', 2.56, 0.54, 0.08);
+    T('D', 2.56, 0.67, 0.08);
+    T('+', 2.56, 0.8, 0.08);
+    T('−', 2.56, 0.93, 0.08);
     T('+', -0.18, 1.08, 0.09);
     T('−', -0.18, 1.2, 0.09);
     T('PWR', -1.36, -0.42, 0.09, {a: 'right'});
@@ -535,144 +722,294 @@ function header(k, x, y, z, n, m, pitch, along = 'z') {
     }
 }
 function roborio(k, out, d) {
-  const T0 = 0.98;
+  const T0 = 0.98,
+    HT = 1.36, // top of the raised connector block; its sockets face up
+    at = (id) => d.ports.find((p) => p.id === id).pos;
   k.slab(rr(5.75, 5.63, 0.32), 0.46, M.slate, 0, 0, 0, {b: 0.05});
   k.slab(rr(5.68, 5.56, 0.3), 0.05, M.hole, 0, 0.44, 0, {b: 0});
   k.slab(rr(5.75, 5.63, 0.32), T0 - 0.48, M.slate, 0, 0.48, 0, {b: 0.06});
-  // Raised connector block across the back
-  k.slab(rr(2.66, 0.92, 0.12), 0.44, M.slate, 0.02, T0 - 0.03, -2.34, {b: 0.05});
-  k.box(0.52, 0.42, 0.06, M.steel, -0.94, 0.98, -2.8, 0.02);
-  k.box(0.36, 0.3, 0.03, M.sock, -0.94, 0.98, -2.825, 0.04);
-  k.box(0.2, 0.14, 0.03, M.hole, -0.94, 0.98, -2.835, 0);
+  for (const s of [-1, 1]) k.box(0.1, 0.24, 0.02, M.hole, s * 2.3, 0.36, 2.812, 0);
+  // Raised block across the back: USB-B, SD card, two USB-A and Ethernet
+  k.slab(
+    [
+      [-1.08, -2.9],
+      [1.0, -2.9],
+      [1.0, -2.0],
+      [-1.08, -2.0],
+    ],
+    HT - T0 + 0.03,
+    M.slate,
+    0,
+    T0 - 0.03,
+    0,
+    {
+      b: 0.028,
+      holes: [
+        [-0.78, -2.46, 0.4, 0.4, 0.04],
+        [0.02, -2.6, 0.48, 0.2, 0.04],
+        [0.02, -2.32, 0.48, 0.2, 0.04],
+        [0.68, -2.46, 0.54, 0.62, 0.04],
+      ],
+    },
+  );
+  k.slab(rr(0.24, 0.62, 0.03), 0.16, M.slate, -0.42, HT - 0.02, -2.56, {b: 0.02, holes: [[0, 0.03, 0.06, 0.38, 0.02]]});
+  k.box(0.05, 0.02, 0.36, M.hole, -0.42, HT + 0.02, -2.53, 0);
+  for (const x of [-0.72, 0.7]) {
+    k.slab(rr(0.28, 0.34, 0.13), 0.09, M.slate, x, T0 - 0.02, -1.92, {b: 0.025});
+    k.cyl(0.075, 0.02, M.nickel, x, T0 + 0.075, -1.87, 'y', 0.075, 20);
+    k.cyl(0.04, 0.022, M.hole, x, T0 + 0.076, -1.87, 'y', 0.04, 6);
+  }
+  // USB-B
+  k.slab(rr(0.38, 0.38, 0.03), 0.3, M.nickel, -0.78, HT - 0.33, -2.46, {b: 0, holes: [[0, 0, 0.33, 0.33, 0.05]]});
+  k.box(0.33, 0.02, 0.33, M.hole, -0.78, HT - 0.25, -2.46, 0);
+  k.box(0.19, 0.2, 0.15, M.chip, -0.78, HT - 0.15, -2.46, 0.01);
+  // USB-A, tongue on the far side
   for (const p of d.ports)
     if (p.kind === 'usbh') {
-      const y = p.pos[1];
-      k.box(0.58, 0.27, 0.06, M.steel, p.pos[0], y, -2.8, 0.02);
-      k.box(0.5, 0.19, 0.03, M.hole, p.pos[0], y, -2.825, 0);
-      k.box(0.44, 0.06, 0.04, M.chip, p.pos[0], y + 0.03, -2.83, 0);
+      const [x, , z] = p.pos;
+      k.slab(rr(0.47, 0.19, 0.02), 0.3, M.nickel, x, HT - 0.33, z, {b: 0, holes: [[0, 0, 0.44, 0.16, 0.01]]});
+      k.box(0.44, 0.02, 0.16, M.hole, x, HT - 0.25, z, 0);
+      k.box(0.4, 0.22, 0.06, M.wred, x, HT - 0.14, z - 0.03, 0);
+      for (let i = 0; i < 4; i++) k.box(0.05, 0.2, 0.012, M.gold, x - 0.14 + i * 0.093, HT - 0.14, z + 0.006, 0);
     }
-  const e = d.ports.find((p) => p.id === 'eth').pos;
-  k.box(0.66, 0.6, 0.06, M.steel, e[0], 0.98, -2.8, 0.02);
-  k.box(0.46, 0.38, 0.03, M.hole, e[0], 0.95, -2.825, 0);
-  for (let i = 0; i < 8; i++) k.box(0.025, 0.02, 0.05, M.gold, e[0] - 0.16 + i * 0.046, 1.1, -2.83, 0);
+  // Ethernet: shielded jack with its lamps at the front edge
+  const e = at('eth');
+  k.slab(rr(0.52, 0.6, 0.02), 0.32, M.nickel, e[0], HT - 0.33, e[2], {b: 0, holes: [[0, -0.02, 0.44, 0.36, 0.01]]});
+  k.box(0.44, 0.02, 0.36, M.hole, e[0], HT - 0.26, e[2] - 0.02, 0);
+  for (let i = 0; i < 8; i++) k.box(0.02, 0.2, 0.06, M.gold, e[0] - 0.14 + i * 0.04, HT - 0.18, e[2] + 0.1, 0, -0.5);
   for (const [x, m] of [
-    [-0.24, M.amber],
-    [0.24, M.green],
+    [-0.19, M.amber],
+    [0.19, M.green],
   ])
-    k.box(0.1, 0.06, 0.03, m, e[0] + x, 0.72, -2.83, 0);
-  for (const [x, z] of [
-    [-0.5, -2.02],
-    [0.44, -2.02],
-    [1.24, -1.72],
-    [-1.02, -1.72],
-  ])
-    k.screw(x, z > -1.8 ? T0 + 0.02 : 1.4, z, 0.1);
-  // Power plug with screw flanges, and the push-in CAN terminal
-  const p = d.ports.find((q) => q.id === 'pwr').pos;
-  k.box(0.42, 0.5, 0.62, M.chip, p[0], T0 + 0.12, -2.5, 0.04);
+    k.box(0.1, 0.02, 0.07, m, e[0] + x, HT - 0.008, e[2] + 0.23, 0);
+  // Power plug: a two-way screw block held by a screw at each end
+  const p = at('pwr');
+  k.box(0.3, 0.42, 0.72, M.chip, p[0] - 0.22, T0 + 0.16, -2.4, 0.03);
+  k.box(0.2, 0.3, 0.42, M.chip, p[0], T0 + 0.13, -2.44, 0.03);
   for (const s of [-1, 1]) {
-    k.cyl(0.075, 0.02, M.steel, p[0] + s * 0.1, T0 + 0.375, -2.42, 'y', 0.075, 14);
-    k.cyl(0.06, 0.02, M.hole, p[0] + s * 0.1, T0 + 0.1, -2.815, 'z', 0.06, 12);
-    k.box(0.14, 0.3, 0.2, M.chip, p[0] + s * 0.27, T0 + 0.06, -2.66, 0.05);
+    k.cyl(0.1, 0.44, M.chip, p[0] - 0.19, T0 + 0.16, -2.4 + s * 0.31, 'y', 0.1, 20);
+    k.cyl(0.055, 0.02, M.steel, p[0] - 0.19, T0 + 0.375, -2.4 + s * 0.31, 'y', 0.055, 16);
+    k.box(0.13, 0.02, 0.13, M.hole, p[0], T0 + 0.281, -2.44 + s * 0.09, 0);
+    k.cyl(0.045, 0.024, M.steel, p[0] - 0.22, T0 + 0.371, -2.44 + s * 0.09, 'y', 0.045, 14);
   }
-  const c = d.ports.find((q) => q.id === 'can0').pos;
-  k.box(0.46, 0.36, 0.4, M.sock, c[0] + 0.22, T0 + 0.08, c[2], 0.03);
+  // Push-in CAN terminal: black body, white levers, wires enter from the side
+  const c = at('can0');
+  k.box(0.42, 0.36, 0.42, M.chip, c[0] + 0.22, T0 + 0.06, c[2], 0.02);
   for (const s of [-1, 1]) {
-    k.cyl(0.055, 0.02, M.hole, c[0] - 0.012, T0 + 0.08, c[2] + s * 0.09, 'x', 0.055, 12);
-    k.box(0.12, 0.03, 0.1, M.lever, c[0] + 0.14, T0 + 0.27, c[2] + s * 0.09, 0.01);
+    k.cyl(0.06, 0.02, M.hole, c[0] + 0.012, T0 + 0.08, c[2] + s * 0.09, 'x', 0.06, 14);
+    k.box(0.15, 0.1, 0.13, M.sock, c[0] + 0.28, T0 + 0.25, c[2] + s * 0.09, 0.01);
+    k.cyl(0.04, 0.012, M.hole, c[0] + 0.12, T0 + 0.242, c[2] + s * 0.09, 'y', 0.04, 12);
   }
-  header(k, -2.56, T0 - 0.02, -1.54, 4, 1, 0.1);
-  header(k, -2.56, T0 - 0.02, -1.1, 3, 1, 0.1);
+  header(k, -2.48, T0 - 0.02, -1.66, 4, 1, 0.1, 'x');
+  header(k, -2.53, T0 - 0.02, -1.3, 3, 1, 0.1, 'x');
   const io = d.ports.filter((q) => q.kind === 'io');
-  header(k, -2.54, T0 - 0.02, io[0].pos[2] + 4.5 * 0.305, 10, 3, 0.305);
-  header(k, 2.53, T0 - 0.02, 0.65, 10, 3, 0.305);
-  header(k, 1.73, T0 - 0.02, -1.95, 5, 2, 0.14);
-  header(k, 0, T0 - 0.02, 1.14, 17, 2, 0.108, 'x');
-  header(k, -0.65, T0 - 0.02, 2.5, 4, 3, 0.28, 'x');
-  header(k, 0.64, T0 - 0.02, 2.5, 4, 3, 0.28, 'x');
-  header(k, -2.0, T0 - 0.02, 2.5, 1, 2, 0.16, 'x');
-  for (const x of [1.78, 2.16]) k.cyl(0.115, 0.07, M.blueUsb, x, T0 + 0.03, 2.49, 'y', 0.105, 24);
-  decal(k, 5.75, 5.63, T0 + 0.003, (g, T) => {
-    const c = '#e4e9ea';
-    T('roboRIO 2.0', 0, 1.62, 0.2, {c, w: 500});
-    T('NI', 0, 0.1, 0.72, {c, w: 900});
-    T('DIO', -2.18, 0.65, 0.13, {c, r: -HALF});
-    T('PWM', 2.18, 0.65, 0.13, {c, r: -HALF});
-    T('CAN', -2.3, -2.38, 0.11, {c});
-    T('I²C', -2.28, -1.54, 0.11, {c});
-    T('RS-232', -2.18, -1.1, 0.11, {c});
-    T('SPI', 1.73, -1.42, 0.11, {c});
-    T('RELAY', -0.65, 2.18, 0.12, {c});
-    T('ANALOG IN', 0.64, 2.18, 0.12, {c});
-    T('RSL', -2.0, 2.24, 0.11, {c});
-    T('RESET  USER', 1.97, 2.24, 0.1, {c});
-    ['POWER', 'STATUS', 'RADIO', 'COMM', 'MODE', 'RSL'].forEach((t, i) => T(t, 2.42, -2.3 + i * 0.22, 0.09, {c, a: 'right'}));
-    g.lineWidth = 0.018;
-    g.strokeStyle = c;
-    for (const s of [-1, 1]) {
+  header(k, -2.54, T0 - 0.02, io[0].pos[2] + 4.5 * 0.285, 10, 3, 0.285);
+  header(k, 2.54, T0 - 0.02, io[0].pos[2] + 4.5 * 0.285, 10, 3, 0.285);
+  header(k, 1.44, T0 - 0.02, -2.32, 5, 2, 0.12);
+  k.slab(rr(2.12, 0.36, 0.02), 0.26, M.chip, 0, T0 - 0.02, 0.68, {b: 0.008, holes: [[0, 0, 2.0, 0.26, 0.01]]});
+  k.box(2.0, 0.02, 0.26, M.hole, 0, T0 + 0.01, 0.68, 0);
+  for (let i = 0; i < 17; i++) for (const s of [-1, 1]) k.box(0.025, 0.2, 0.025, M.gold, -0.8 + i * 0.1, T0 + 0.1, 0.68 + s * 0.05, 0);
+  header(k, -0.72, T0 - 0.02, 2.34, 4, 3, 0.3, 'x');
+  header(k, 0.66, T0 - 0.02, 2.34, 4, 3, 0.3, 'x');
+  header(k, -2.02, T0 - 0.02, 2.36, 1, 2, 0.22, 'x');
+  k.slab(rr(0.82, 0.38, 0.06), 0.02, M.slate, 1.97, T0 - 0.004, 2.4, {b: 0.008});
+  for (const x of [1.77, 2.17]) {
+    k.cyl(0.12, 0.03, M.hole, x, T0 + 0.012, 2.4, 'y', 0.12, 24);
+    k.cyl(0.1, 0.1, M.blueUsb, x, T0 + 0.05, 2.4, 'y', 0.092, 24);
+  }
+  decal(
+    k,
+    5.75,
+    5.63,
+    T0 + 0.003,
+    (g, T) => {
+      const c = '#e4e9ea',
+        t = (s, x, y, h = 0.075, o = {}) => T(s, x, y, h, {c, w: 500, ...o});
+      t('roboRIO 2.0', 0, 1.08, 0.2);
+      T('NI', 0, -0.36, 0.46, {c, w: 900});
+      t('DIO', -2.08, 0.35, 0.13, {r: HALF});
+      t('PWM', 2.08, 0.35, 0.13, {r: -HALF});
+      t('INPUT', -1.78, -2.62, 0.09, {a: 'right'});
+      t('7-16V  45W MAX', -1.78, -2.5, 0.058, {a: 'right'});
+      t('L (GRN)', -2.18, -2.2, 0.07, {a: 'left'});
+      t('H (YEL)', -2.18, -2.08, 0.07, {a: 'left'});
+      t('I²C', -2.12, -1.66, 0.12);
+      t('RS-232', -2.04, -1.3, 0.11);
+      t('SPI', 1.44, -1.9, 0.11);
+      t('RELAY', -0.72, 1.9, 0.12);
+      t('ANALOG IN', 0.66, 1.9, 0.12);
+      t('RSL', -2.02, 2.1, 0.12);
+      t('RESET', 1.77, 2.12, 0.085);
+      t('USER', 2.17, 2.12, 0.085);
+      t('33', -0.84, 0.38, 0.08);
+      t('1', 0.82, 0.38, 0.08);
+      t('ACCELEROMETER', 1.5, 1.42, 0.075);
+      for (let i = 0; i < 4; i++) {
+        t('' + i, -1.17 + i * 0.3, 2.06, 0.075);
+        t('' + i, 0.21 + i * 0.3, 2.06, 0.075);
+      }
+      for (let i = 0; i < 10; i++) {
+        t('' + i, -2.27, -0.7 + i * 0.285, 0.075, {r: HALF});
+        t('' + i, 2.27, -0.7 + i * 0.285, 0.075, {r: -HALF});
+      }
+      ['POWER', 'STATUS', 'RADIO', 'COMM', 'MODE', 'RSL'].forEach((q, i) => t(q, 2.5, LAMPS[i], 0.085, {a: 'right'}));
+      // Pin maps for the serial sockets
+      g.lineWidth = 0.012;
+      g.strokeStyle = c;
+      g.fillStyle = c;
+      const map = (x, y, w, h, pins, two) => {
+        g.strokeRect(x - w / 2, y - h / 2, w, h);
+        for (let i = 0; i < pins; i++)
+          for (const s of two ? [-1, 1] : [0]) {
+            g.beginPath();
+            g.arc(x + (two ? s * 0.06 : (i - (pins - 1) / 2) * 0.1), y + (two ? (i - (pins - 1) / 2) * 0.085 : 0), 0.013, 0, 7);
+            g.fill();
+          }
+      };
+      map(-1.62, -1.68, 0.42, 0.2, 4);
+      map(-1.6, -1.3, 0.32, 0.2, 3);
+      map(1.44, -1.5, 0.28, 0.5, 5, true);
+      t('3.3V  SDA', -1.62, -1.84, 0.062);
+      t('SCL', -1.56, -1.52, 0.062);
+      t('RXD TXD', -1.6, -1.14, 0.062);
+      ['SCLK', 'COPI', 'CIPO', '3.3 V'].forEach((q, i) => t(q, 1.27, -1.585 + i * 0.085, 0.06, {a: 'right'}));
+      ['CS0', 'CS1', '5 V', 'CS2', 'CS3'].forEach((q, i) => t(q, 1.61, -1.67 + i * 0.085, 0.06, {a: 'left'}));
+      g.lineWidth = 0.014;
       g.beginPath();
-      g.moveTo(s * 2.26, -0.85);
-      g.lineTo(s * 2.18, -0.85);
-      g.lineTo(s * 2.18, 0.4);
-      g.moveTo(s * 2.18, 0.9);
-      g.lineTo(s * 2.18, 2.1);
-      g.lineTo(s * 2.26, 2.1);
+      for (const s of [-1, 1]) {
+        g.moveTo(s * 2.18, -0.8);
+        g.lineTo(s * 2.08, -0.8);
+        g.lineTo(s * 2.08, 0.16);
+        g.moveTo(s * 2.08, 0.54);
+        g.lineTo(s * 2.08, 1.93);
+        g.lineTo(s * 2.18, 1.93);
+      }
+      // Accelerometer axes
+      g.moveTo(1.5, 1.3);
+      g.lineTo(1.5, 1.08);
+      g.moveTo(1.5, 1.3);
+      g.lineTo(1.74, 1.3);
       g.stroke();
-    }
-  });
-  for (let i = 0; i < 6; i++) k.box(0.2, 0.05, 0.1, M.chip, 2.72, T0 - 0.02, -2.3 + i * 0.22, 0.02, 0, 0, -0.5);
-  for (let i = 0; i < 3; i++) {
-    const l = led(2.72, T0 + 0.02, -2.3 + i * 0.22, true);
+      g.beginPath();
+      g.arc(1.5, 1.3, 0.035, 0, 7);
+      g.stroke();
+      t('Y', 1.5, 1.02, 0.065);
+      t('X', 1.79, 1.3, 0.065);
+      t('Z', 1.41, 1.26, 0.065);
+    },
+    0,
+    0,
+    200,
+  );
+  LAMPS.forEach((z, i) => {
+    k.box(0.22, 0.07, 0.1, M.chip, 2.72, T0 - 0.03, z, 0.02, 0, 0, -0.5);
+    if (i > 2) return;
+    const l = led(2.72, T0 + 0.02, z, true);
     l.scale.set(1.3, 0.8, 1);
     l.rotation.z = -0.5;
     out.leds.push(l);
-  }
+  });
   k.g.add(...out.leds);
 }
+const LAMPS = [-2.3, -2.16, -1.94, -1.8, -1.64, -1.42];
 
-// A plain satin box: notched lid, five ringed lamps and embossed lettering
+// Dimensions from the maker's drawing: 2.126 × 4.525 × 1.181 in, zip tie notches 3.031 in apart
 function radio(k, out, d) {
-  const W = 3.03,
+  const W = 2.126,
     D = 4.525,
-    H = 1.18;
-  k.slab(rr(W, D, 0.13), 0.24, M.abs, 0, 0, 0, {b: 0.03});
-  k.slab(rr(W - 0.03, D - 0.03, 0.12), 0.03, M.hole, 0, 0.23, 0, {b: 0});
-  k.slab(rr(W, D, 0.13), 0.68, M.satin, 0, 0.25, 0, {b: 0.015});
-  k.slab(rr(W - 0.03, D - 0.03, 0.12), 0.03, M.hole, 0, 0.92, 0, {b: 0});
-  k.slab(rr(W, D, 0.15), H - 0.94, M.satin, 0, 0.94, 0, {b: 0.045});
-  for (const x of [-1, 1]) for (const z of [-1.55, 1.55]) k.box(0.09, 0.27, 0.3, M.hole, x * (W / 2 - 0.02), 1.055, z, 0.01);
-  k.slab(rr(0.32, 1.32, 0.09), 0.014, M.glass, -1.12, H - 0.003, 0, {b: 0.004});
+    H = 1.181,
+    ends = [-1, 1].map((s) => d.ports.filter((p) => Math.sign(p.pos[2]) === s));
+  k.slab(rr(W, D, 0.15), 0.24, M.shellK, 0, 0, 0, {b: 0.03});
+  k.slab(rr(W - 0.03, D - 0.03, 0.14), 0.03, M.hole, 0, 0.23, 0, {b: 0});
+  // Lid: straight walls up to the notches, then the top with four notches cut out
+  k.slab(rr(W, D, 0.15), 0.66, M.shellK, 0, 0.25, 0, {b: 0.012, seg: 12});
+  const n = 0.138,
+    c = 1.5155,
+    q = 0.105,
+    w = W / 2,
+    h = D / 2,
+    r = 0.15,
+    s = new THREE.Shape();
+  s.moveTo(w - r, -h);
+  s.absarc(w - r, -h + r, r, -HALF, 0, false);
+  for (const z of [-c, c]) {
+    s.lineTo(w, z - n);
+    s.lineTo(w - q, z - n);
+    s.lineTo(w - q, z + n);
+    s.lineTo(w, z + n);
+  }
+  s.absarc(w - r, h - r, r, 0, HALF, false);
+  s.absarc(-w + r, h - r, r, HALF, Math.PI, false);
+  for (const z of [c, -c]) {
+    s.lineTo(-w, z + n);
+    s.lineTo(-w + q, z + n);
+    s.lineTo(-w + q, z - n);
+    s.lineTo(-w, z - n);
+  }
+  s.absarc(-w + r, -h + r, r, Math.PI, Math.PI * 1.5, false);
+  k.slab(s, H - 0.905, M.shellK, 0, 0.905, 0, {b: 0.05, seg: 12});
+  // Status strip along the left edge: five ringed icons
+  const sx = -0.74;
+  k.slab(rr(0.25, 1.34, 0.05), 0.01, M.hole, sx, H - 0.004, -0.1, {b: 0.002});
+  k.slab(rr(0.23, 1.32, 0.045), 0.012, M.satin, sx, H - 0.002, -0.1, {b: 0.003});
   for (let i = 0; i < 5; i++) {
-    const z = -0.5 + i * 0.25;
-    k.add(new THREE.TorusGeometry(0.075, 0.011, 8, 28), M.white, -1.12, H + 0.012, z, HALF);
-    const l = led(-1.12, H + 0.008, z);
-    l.scale.set(0.95, 0.22, 0.95);
+    const z = -0.6 + i * 0.25;
+    k.add(new THREE.TorusGeometry(0.068, 0.0065, 6, 30), M.white, sx, H + 0.011, z, HALF);
+    const l = led(sx, H + 0.006, z);
+    l.scale.set(0.8, 0.16, 0.8);
     out.leds.push(l);
     k.g.add(l);
   }
-  const lab = (t, x, s) => {
-    const m = print(0.7, 0.16, (g, T) => T(t, 0, 0, 0.12, {w: 600, c: '#c9ccd0'}));
-    m.position.set(x, 0.86, s * (D / 2 + 0.003));
+  // Raised lettering: a light edge above a dark copy reads as embossed plastic
+  decal(
+    k,
+    1.5,
+    0.3,
+    H + 0.002,
+    (g, T) => {
+      T('VIVIDHOSTING', 0.006, 0.008, 0.17, {w: 500, c: '#08090a'});
+      T('VIVIDHOSTING', -0.004, -0.006, 0.17, {w: 500, c: '#4a4c50'});
+      T('VIVIDHOSTING', 0, 0, 0.17, {w: 500, c: '#1d1e20'});
+    },
+    0.3,
+    2.02,
+  );
+  const lab = (t, x, y, s, size = 0.1) => {
+    const m = print(0.6, 0.16, (g, T) => T(t, 0, 0, size, {w: 600, c: '#d9dbde'}), 200);
+    m.position.set(x, y, s * (D / 2 + 0.003));
     if (s < 0) m.rotation.y = Math.PI;
     k.g.add(m);
   };
-  for (const p of d.ports) {
-    const s = Math.sign(p.pos[2]);
-    if (p.kind === 'eth') {
-      rj45(k, p.pos[0], 0.52, s * (D / 2 - 0.04), s, M.chip);
-      for (const x of [-0.24, 0.24]) k.box(0.09, 0.06, 0.02, M.green, p.pos[0] + x, 0.73, s * (D / 2 + 0.002), 0);
-    } else {
-      k.box(0.46, 0.3, 0.3, M.sock, p.pos[0], 0.52, D / 2 - 0.09, 0.03);
-      for (const x of [-0.1, 0.1]) {
-        k.box(0.13, 0.05, 0.1, M.light, p.pos[0] + x, 0.68, D / 2 + 0.03, 0.01);
-        k.cyl(0.055, 0.02, M.hole, p.pos[0] + x, 0.49, D / 2 + 0.064, 'z', 0.055, 12);
+  ends.forEach((ports, e) => {
+    const s = e ? 1 : -1,
+      zf = s * (D / 2 + 0.002);
+    for (const p of ports) {
+      const x = p.pos[0];
+      if (p.kind === 'eth') {
+        // Stepped RJ45 opening, eight contacts and a green light pipe in the corner
+        k.box(0.6, 0.56, 0.006, M.satin, x, 0.5, zf, 0);
+        k.box(0.47, 0.3, 0.01, M.hole, x, 0.42, zf, 0);
+        k.box(0.3, 0.08, 0.01, M.hole, x, 0.6, zf, 0);
+        k.box(0.17, 0.08, 0.01, M.hole, x, 0.67, zf, 0);
+        for (let i = 0; i < 8; i++) k.box(0.018, 0.018, 0.07, M.gold, x - 0.154 + i * 0.044, 0.33, zf, 0, s * 0.7);
+        for (const a of [-1, 1]) k.box(0.11, 0.09, 0.03, a * s < 0 ? M.green : M.amber, x + a * 0.225, 0.7, zf, 0.015);
+        lab({rio: 'RIO', ds: 'DS', aux1: 'AUX1', aux2: 'AUX2'}[p.id], x, 0.87, s);
+      } else {
+        k.box(0.36, 0.42, 0.006, M.satin, x, 0.47, zf, 0);
+        k.box(0.3, 0.3, 0.02, M.hole, x, 0.45, zf, 0);
+        for (const a of [-1, 1]) {
+          k.box(0.125, 0.12, 0.13, M.sock, x + a * 0.07, 0.4, zf, 0.012);
+          k.box(0.1, 0.1, 0.17, M.sock, x + a * 0.07, 0.52, zf, 0.012);
+          k.cyl(0.04, 0.01, M.hole, x + a * 0.07, 0.4, zf + 0.066, 'z', 0.04, 12);
+        }
+        lab('12V', x, 0.92, s);
+        lab('−  +', x, 0.8, s, 0.13);
       }
     }
-    lab({pwr: '12V', rio: 'RIO', ds: 'DS', aux1: 'AUX1', aux2: 'AUX2'}[p.id], p.pos[0], s);
-  }
-  k.box(0.52, 0.2, 0.03, M.red, -0.95, 0.52, -D / 2, 0);
-  for (let i = 0; i < 4; i++) k.box(0.06, 0.07, 0.03, M.white, -1.13 + i * 0.12, 0.49, -D / 2 - 0.01, 0);
-  decal(k, 2.2, 0.5, H + 0.003, (g, T) => T('VIVID-HOSTING  VH-109', 0, 0, 0.19, {w: 700, c: '#4b4e54'}), 0.3, 1.86);
+  });
+  // DIP switches for power over Ethernet sit beside AUX1
+  k.box(0.46, 0.24, 0.03, M.red, -0.74, 0.5, -D / 2, 0);
+  for (let i = 0; i < 4; i++) k.box(0.05, 0.08, 0.03, M.white, -0.9 + i * 0.107, 0.47, -D / 2 - 0.01, 0);
 }
 
 // Rubber exit where a wire pair leaves the case
@@ -779,55 +1116,6 @@ function beam(k, out, rx) {
   k.g.add(l);
 }
 
-function limelight(k, out) {
-  const W = 3.15,
-    H = 1.89,
-    cy = H / 2 + 0.02,
-    F = 0.5;
-  const fins = [];
-  for (let i = 0; i < 11; i++) {
-    const x = -0.86 + i * 0.185;
-    if (Math.abs(x + 0.585) < 0.12) fins.push([x, -0.22, 0.095, 0.52, 0.045]);
-    else if (Math.abs(x - 0.1) < 0.3) fins.push([x, -0.26, 0.095, 0.44, 0.045], [x, 0.76, 0.095, 0.1, 0.045]);
-    else fins.push([x, 0.17, 0.095, 1.28, 0.045]);
-  }
-  k.ext(rr(W, H, 0.09), 0.2, M.anod, 0, cy, F - 0.2, {
-    b: 0.02,
-    holes: [
-      ...fins,
-      [-0.585, 0.33, 0.17, 0.44, 0.08],
-      [0.1, 0.33, 0.25],
-      ...[-1.42, 1.42].flatMap((x) => [-0.79, 0.79].map((y) => [x, y, 0.085])),
-    ],
-  });
-  k.ext(rr(W, H, 0.09), 0.62, M.anod, 0, cy, -0.33, {b: 0.02});
-  k.ext(rr(W - 0.06, H - 0.06, 0.08), 0.03, M.hole, 0, cy, F - 0.215, {b: 0});
-  k.ext(rr(W, H, 0.09), 0.2, M.abs, 0, cy, -0.55, {b: 0.02});
-  k.cyl(0.25, 0.3, M.satin, 0.1, cy + 0.33, F - 0.03, 'z', 0.25, 40);
-  k.ring(0.2, 0.035, M.satin, 0.1, cy + 0.33, F + 0.12, 'z', 40);
-  k.cyl(0.18, 0.02, M.lens, 0.1, cy + 0.33, F + 0.115, 'z', 0.18, 32);
-  k.add(new THREE.SphereGeometry(0.2, 24, 8, 0, Math.PI * 2, 0, 0.9).rotateX(HALF).scale(1, 1, 0.4), M.lens, 0.1, cy + 0.33, F + 0.075);
-  k.ext(rr(0.16, 0.43, 0.075), 0.05, M.white, -0.585, cy + 0.33, F - 0.08, {b: 0.01});
-  const m = print(W, H, (g, T) => {
-    g.save();
-    g.scale(1, 0.82);
-    [...'LIMELIGHT'].forEach((c, i) => T(c, -0.92 + i * 0.245, 0.9, 0.24, {w: 600, c: '#e6eaed'}));
-    g.restore();
-    T('+', 1.38, -0.34, 0.16, {c: '#e6eaed'});
-    T('−', 1.38, -0.16, 0.16, {c: '#e6eaed'});
-  });
-  m.position.set(0, cy, F + 0.004);
-  k.g.add(m);
-  weid(k, -1.0, 0.45, -0.5, -1, 2);
-  rj45(k, 0.9, 0.5, -0.54, -1);
-  for (let i = 0; i < 7; i++) {
-    const l = led(-0.9 + i * 0.3, H + 0.02, 0.1);
-    l.scale.set(0.7, 0.3, 0.7);
-    out.leds.push(l);
-    k.g.add(l);
-  }
-}
-
 function kraken(k, out, r, name) {
   // Round body with one flat, so it can sit on a plate
   const body = (q, cut = 0.9) => {
@@ -908,14 +1196,15 @@ function kraken(k, out, r, name) {
 
 export const REAL = {
   ...CTRE,
+  ...VISION,
   pdh,
+  mpm,
   breaker,
   battery,
   systemcore,
   roborio,
   radio,
   cancoder,
-  limelight,
   beamTx: (k, o) => beam(k, o, false),
   beamRx: (k, o) => beam(k, o, true),
   x60: (k, o) => kraken(k, o, 1.18, 'X60'),

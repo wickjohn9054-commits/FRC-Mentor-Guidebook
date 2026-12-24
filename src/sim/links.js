@@ -7,7 +7,7 @@ const CTRE = 'https://store.ctr-electronics.com/products/',
   YT = 'https://www.youtube.com/watch?v=';
 
 const kraken = (n, wcp, video) => ({
-  from: 'dimension drawing and store photos',
+  from: 'official CAD, drawing and store photos',
   page: CTRE + 'kraken-x' + n,
   manual: 'https://docs.wcproducts.com/welcome/electronics/kraken-x' + n,
   cad: `https://ctre.download/wcp/cad/${wcp}.step`,
@@ -26,7 +26,7 @@ export const REAL_LINKS = {
     manual: 'https://revrobotics.com/content/docs/ES17-12_User_Guide.pdf',
     video: 'https://youtu.be/rbli7fgFqqw',
   },
-  breaker: {from: 'store photos', page: 'https://www.andymark.com/products/surface-mount-120a-breaker-by-eaton-bussmann'},
+  breaker: {from: 'official CAD and store photos', page: 'https://www.andymark.com/products/surface-mount-120a-breaker-by-eaton-bussmann'},
   pdh: {
     from: 'dimension drawing and store photos',
     page: 'https://www.revrobotics.com/rev-11-1850/',
@@ -54,12 +54,12 @@ export const REAL_LINKS = {
     cad: 'https://downloads.limelightvision.io/cad/SYSTEMCORE_SIMPLIFIED_STEP.step',
   },
   roborio: {
-    from: 'store photos',
+    from: 'official CAD and store photos',
     page: 'https://andymark.com/products/ni-roborio-2-0',
     manual: 'https://www.ni.com/docs/en-US/bundle/roborio-20-specs/page/specs.html',
   },
   radio: {
-    from: 'dimension drawing and store photos',
+    from: 'official drawing and store photos',
     page: CTRE + 'frc-radio',
     manual: 'https://frc-radio.vivid-hosting.net/',
     cad: 'https://ctre.download/cad/VH-109.step',
@@ -87,7 +87,7 @@ export const REAL_LINKS = {
     video: YT + '3g9qQTNsCpk',
   },
   cancoder: {
-    from: 'manual and store photos',
+    from: 'official CAD, manual and store photos',
     page: CTRE + 'cancoder',
     manual: GUIDE + "CANCoder%20User's%20Guide.pdf",
     cad: 'https://ctre.download/cad/Cancoder_CAD.zip',
@@ -112,7 +112,7 @@ export const REAL_LINKS = {
     manual: 'https://docs.thethriftybot.com/thriftycam',
   },
   jetson: {
-    from: 'published layout',
+    from: 'maker’s hardware layout page',
     page: 'https://docs.nvidia.com/jetson/orin-nano-devkit/user-guide/latest/hardware_layout.html',
   },
   mk4i: {from: 'official CAD and store photos', page: SDS + 'mk4i-swerve-module', video: YT + 'TgZVYqgjRPA'},

@@ -2320,7 +2320,7 @@ export function mount(host, {start} = {}) {
       h(
         'p',
         {cls: 'fs-sm fs-mu', style: 'margin-top:6px'},
-        'Voltages, currents, wire resistance and snap-action breaker timing follow published data. Heating speed, fuse curves, boot times and damage limits are simplified. Where a maker does not state reverse-polarity protection, the simulator assumes the part burns. Models are drawn from published dimensions, not vendor CAD. Swerve modules use the real sizes and gear ratios, but the gear trains are simplified and the robot has no mass or wheel slip. The workshop photo is a CC0 image from Poly Haven. Always check the real manual before you wire a robot.',
+        'Voltages, currents, wire resistance and snap-action breaker timing follow published data. Heating speed, fuse curves, boot times and damage limits are simplified. Where a maker does not state reverse-polarity protection, the simulator assumes the part burns. Every part is redrawn by hand to match the maker’s own CAD, drawings and product photos. No maker files are copied, so small details can differ. Motor wiring covers are left off so you can see the terminals. Open any part to find links to the real one. Swerve modules use the real sizes and gear ratios, but the gear trains are simplified and the robot has no mass or wheel slip. The workshop photo is a CC0 image from Poly Haven. Always check the real manual before you wire a robot.',
       ),
     ];
   }

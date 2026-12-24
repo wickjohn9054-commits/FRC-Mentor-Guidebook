@@ -238,10 +238,10 @@ export const SCENES = {
           ...core(o),
           ['x60', 'w1', {name: 'Winch X60 left', pos: [9.6, 2.2, 7.5], rot: [0, -90 * R, 0], canId: 1, structure: true}],
           ['x60', 'w2', {name: 'Winch X60 right', pos: [17.4, 2.2, 7.5], rot: [0, 90 * R, 0], canId: 2, structure: true}],
-          ['cancoder', 'enc', {name: 'Winch CANcoder', pos: [6.2, 0, 4.2], canId: 1}],
+          ['cancoder', 'enc', {name: 'Winch CANcoder', pos: [5.7, 0, 4.2], canId: 1}],
           ['x44', 'roll', {name: 'Carriage roller X44', pos: [-1.6, 1.9, 1.2], rot: [0, -90 * R, 0], canId: 3, on: 'elev'}],
           ['canrange', 'rng', {name: 'Carriage CANrange', pos: [1.8, 0.7, 0.4], canId: 1, on: 'elev'}],
-          ['splice', 'sp', {name: 'Sensor splice', pos: [6, 0, 0.6]}],
+          ['splice', 'sp', {name: 'Sensor splice', pos: [5.1, 0, 0.6]}],
           ...can.parts,
         ],
         mechs: [
@@ -306,7 +306,7 @@ export const SCENES = {
         parts: [
           ...core(o),
           ['x44', 'rot', {name: 'Turret X44', pos: [7.6, 3.1, 7.6], rot: up, canId: 1, structure: true}],
-          ['cancoder', 'enc', {name: 'Turret CANcoder', pos: [6.1, 0, 3.2], canId: 1}],
+          ['cancoder', 'enc', {name: 'Turret CANcoder', pos: [5.4, 0, 3.2], canId: 1}],
           ['x60', 'fly', {name: 'Flywheel X60', pos: [-3.3, 2.6, 0], rot: [0, -90 * R, 0], canId: 2, on: 'tur'}],
           ['x44', 'hood', {name: 'Hood X44', pos: [-1.2, 1.0, 3.3], rot: [0, 0, 0], canId: 3, on: 'tur'}],
           ['limelight', 'll', {name: 'Limelight 4', pos: [0, 3.5, -2.4], rot: [0, Math.PI, 0], on: 'tur'}],

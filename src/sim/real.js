@@ -293,7 +293,7 @@ function mpm(k, out, d) {
 // Oblong ridge, ears, rivets and yellow print follow the 185-series surface-mount breaker
 // Eaton Bussmann 285 series: glossy base, bare studs on plated pads, textured cover and a yellow reset flag
 function breaker(k, out) {
-  k.slab(rr(1.98, 3.0, 0.16), 0.36, M.jet, 0, 0, 0, {
+  k.slab(rr(1.78, 2.9, 0.16), 0.36, M.jet, 0, 0, 0, {
     b: 0.045,
     holes: [
       [-0.6, -1.12, 0.13],
@@ -302,8 +302,8 @@ function breaker(k, out) {
   });
   for (const s of [-1, 1]) {
     // One corner carries the terminal, the other the mounting hole, with a wall between
-    k.slab(rr(1.02, 0.86, 0.1), 0.12, M.jet, -s * 0.44, 0.34, s * 1.04, {b: 0.03});
-    k.box(0.09, 0.42, 0.74, M.jet, s * 0.12, 0.5, s * 1.08, 0.03);
+    k.slab(rr(0.94, 0.86, 0.1), 0.12, M.jet, -s * 0.41, 0.34, s * 1.01, {b: 0.03});
+    k.box(0.09, 0.42, 0.72, M.jet, s * 0.12, 0.5, s * 1.06, 0.03);
     k.slab(rr(0.66, 0.66, 0.03), 0.05, M.nickel, -s * 0.42, 0.455, s * 1.12, {b: 0.012});
     k.cyl(0.26, 0.04, M.nickel, -s * 0.42, 0.525, s * 1.12, 'y', 0.26, 32);
     k.cyl(0.24, 0.035, M.nickel, -s * 0.42, 0.56, s * 1.12, 'y', 0.24, 32);
@@ -325,8 +325,8 @@ function breaker(k, out) {
     k.cyl(0.25, 0.3, M.rubber, -s * 1.34, 0.16, s * 1.36, 'y', 0.34, 32);
     k.cyl(0.21, 0.03, M.rubber, -s * 1.34, 0.32, s * 1.36, 'y', 0.24, 32);
   }
-  k.slab(rr(1.9, 1.62, 0.16), 0.56, M.jet, 0, 0.3, 0, {b: 0.04});
-  k.slab(rr(1.94, 1.66, 0.2), 0.25, M.shellK, 0, 0.84, 0, {b: 0.045});
+  k.slab(rr(1.78, 1.62, 0.16), 0.56, M.jet, 0, 0.3, 0, {b: 0.04});
+  k.slab(rr(1.9, 1.66, 0.2), 0.25, M.shellK, 0, 0.84, 0, {b: 0.045});
   for (const x of [-0.74, 0.74])
     for (const z of [-0.6, 0.6]) {
       k.cyl(0.165, 0.012, M.hole, x, 1.09, z, 'y', 0.165, 28);
@@ -949,12 +949,12 @@ function radio(k, out, d) {
   s.absarc(-w + r, -h + r, r, Math.PI, Math.PI * 1.5, false);
   k.slab(s, H - 0.905, M.shellK, 0, 0.905, 0, {b: 0.05, seg: 12});
   // Status strip along the left edge: five ringed icons
-  const sx = -0.74;
-  k.slab(rr(0.25, 1.34, 0.05), 0.01, M.hole, sx, H - 0.004, -0.1, {b: 0.002});
-  k.slab(rr(0.23, 1.32, 0.045), 0.012, M.satin, sx, H - 0.002, -0.1, {b: 0.003});
+  const sx = -0.857;
+  k.slab(rr(0.21, 1.26, 0.05), 0.01, M.hole, sx, H - 0.004, -0.1, {b: 0.002});
+  k.slab(rr(0.19, 1.24, 0.045), 0.012, M.satin, sx, H - 0.002, -0.1, {b: 0.003});
   for (let i = 0; i < 5; i++) {
-    const z = -0.6 + i * 0.25;
-    k.add(new THREE.TorusGeometry(0.068, 0.0065, 6, 30), M.white, sx, H + 0.011, z, HALF);
+    const z = -0.58 + i * 0.24;
+    k.add(new THREE.TorusGeometry(0.066, 0.0065, 6, 30), M.white, sx, H + 0.011, z, HALF);
     const l = led(sx, H + 0.006, z);
     l.scale.set(0.8, 0.16, 0.8);
     out.leds.push(l);
@@ -963,16 +963,16 @@ function radio(k, out, d) {
   // Raised lettering: a light edge above a dark copy reads as embossed plastic
   decal(
     k,
-    1.5,
-    0.3,
+    1.2,
+    0.24,
     H + 0.002,
     (g, T) => {
-      T('VIVIDHOSTING', 0.006, 0.008, 0.17, {w: 500, c: '#08090a'});
-      T('VIVIDHOSTING', -0.004, -0.006, 0.17, {w: 500, c: '#4a4c50'});
-      T('VIVIDHOSTING', 0, 0, 0.17, {w: 500, c: '#1d1e20'});
+      T('VIVIDHOSTING', 0.005, 0.007, 0.137, {w: 500, c: '#08090a'});
+      T('VIVIDHOSTING', -0.003, -0.005, 0.137, {w: 500, c: '#4a4c50'});
+      T('VIVIDHOSTING', 0, 0, 0.137, {w: 500, c: '#1d1e20'});
     },
-    0.3,
-    2.02,
+    0.43,
+    2.07,
   );
   const lab = (t, x, y, s, size = 0.1) => {
     const m = print(0.6, 0.16, (g, T) => T(t, 0, 0, size, {w: 600, c: '#d9dbde'}), 200);
@@ -1007,46 +1007,267 @@ function radio(k, out, d) {
       }
     }
   });
-  // DIP switches for power over Ethernet sit beside AUX1
-  k.box(0.46, 0.24, 0.03, M.red, -0.74, 0.5, -D / 2, 0);
-  for (let i = 0; i < 4; i++) k.box(0.05, 0.08, 0.03, M.white, -0.9 + i * 0.107, 0.47, -D / 2 - 0.01, 0);
+  // Underside: regulatory sticker, four screws and the DIP switches in their recess
+  k.box(1, 0.004, 1.5, M.satin, 0.02, -0.001, 0, 0);
+  k.box(0.42, 0.004, 0.66, M.hole, -0.76, -0.001, 0.13, 0);
+  k.box(0.38, 0.006, 0.28, M.red, -0.76, -0.002, 0.13, 0);
+  for (const [x, z] of [
+    [0.82, -2.02],
+    [0.82, 2.02],
+    [-0.81, 2.02],
+    [-0.83, -1.26],
+  ])
+    k.cyl(0.095, 0.01, M.nickel, x, -0.001, z, 'y', 0.095, 20);
 }
 
 // Rubber exit where a wire pair leaves the case
 function leads(k, xs, z) {
   for (const x of xs) k.box(0.28, 0.12, 0.12, M.rubber, x, 0.2, z, 0.03);
 }
+// Outlines and part positions measured from the maker's CAD. Shape y runs away from the cable end
 function cancoder(k, out) {
-  // Keyhole outline: round sensor end, square cable end
-  const key = (r, w, z1) => {
-    const s = new THREE.Shape(),
-      a = Math.asin(w / 2 / r);
-    s.absarc(0, 0.1, r, -HALF + a, -HALF - a + Math.PI * 2, false);
-    s.lineTo(-w / 2, -z1);
-    s.lineTo(w / 2, -z1);
-    return s;
-  };
-  k.slab(key(0.42, 0.72, 0.5), 0.05, M.pcbK, 0, 0.1, 0, {b: 0.004});
-  k.slab(key(0.5, 0.84, 0.56), 0.36, M.shell, 0, 0, 0, {b: 0.05, seg: 24});
-  k.ring(0.2, 0.03, M.shell, 0, 0.37, -0.1, 'y', 28);
-  // Sensor chip, passives and silver test pads
-  k.box(0.2, 0.05, 0.2, M.chip, 0, 0.17, -0.1, 0.01);
-  k.box(0.17, 0.05, 0.17, M.chip, 0.02, 0.17, 0.22, 0.01);
+  const o = 0.23,
+    line = (pts) => {
+      const s = new THREE.Shape();
+      pts.forEach(([x, y], i) => s[i ? 'lineTo' : 'moveTo'](x, y + o));
+      return s;
+    },
+    // Round nose with a screw ear on each side, then a square cable end
+    shell = [
+      [-0.33, -0.72],
+      [-0.29, -0.76],
+      [0.29, -0.76],
+      [0.33, -0.72],
+      [0.33, -0.36],
+      [0.365, -0.27],
+      [0.395, -0.15],
+      [0.42, -0.04],
+      [0.428, 0.05],
+      [0.405, 0.12],
+      [0.35, 0.175],
+      [0.27, 0.225],
+      [0.19, 0.262],
+      [0.1, 0.29],
+      [0, 0.299],
+      [-0.1, 0.29],
+      [-0.19, 0.252],
+      [-0.27, 0.195],
+      [-0.33, 0.12],
+      [-0.375, 0.03],
+      [-0.395, -0.06],
+      [-0.41, -0.14],
+      [-0.424, -0.24],
+      [-0.405, -0.33],
+      [-0.33, -0.42],
+    ],
+    r = 0.314,
+    a = Math.asin(0.28 / r),
+    pcb = new THREE.Shape();
+  pcb.absarc(0, o, r, -HALF + a, -HALF - a + Math.PI * 2, false);
+  pcb.lineTo(-0.28, o - 0.6);
+  pcb.lineTo(0.28, o - 0.6);
+  const y = 0.12,
+    at = (w, h, d, m, x, z) => k.box(w, h, d, m, x, y + 0.05 + h / 2, -z - o, 0.004);
+  k.slab(pcb, 0.05, M.pcbK, 0, y, 0, {b: 0.004});
+  // Magnet sensor, transceiver, regulator and passives
+  at(0.2, 0.035, 0.2, M.chip, -0.09, 0.08);
+  k.cyl(0.045, 0.006, M.sensor, -0.085, y + 0.088, -0.09 - o, 'y', 0.045, 18);
+  at(0.1, 0.035, 0.11, M.chip, -0.17, -0.235);
+  k.cyl(0.03, 0.006, M.sensor, -0.17, y + 0.088, 0.235 - o, 'y', 0.03, 14);
+  at(0.1, 0.03, 0.13, M.green, 0.18, 0.1);
+  at(0.05, 0.04, 0.1, M.amber, 0.21, -0.05);
+  at(0.08, 0.04, 0.055, M.chip, 0.17, -0.25);
+  at(0.08, 0.03, 0.05, M.amber, 0.17, -0.36);
   for (const [x, z] of [
-    [-0.26, -0.12],
-    [-0.24, 0.02],
-    [0.24, -0.16],
-    [0.26, 0],
-    [-0.18, 0.22],
-    [0.2, 0.2],
-    [0.08, -0.34],
-    [-0.1, -0.34],
+    [-0.05, 0.25],
+    [0.13, 0.22],
+    [0.06, 0.06],
+    [0.07, 0],
+    [-0.24, 0.1],
+    [-0.2, -0.08],
+    [-0.08, -0.12],
+    [0.09, -0.3],
   ])
-    k.box(0.06, 0.03, 0.035, (x * 10) % 2 > 0 ? M.nickel : M.amber, x, 0.165, z, 0);
-  for (let i = 0; i < 8; i++) k.cyl(0.028, 0.012, M.nickel, -0.3 + i * 0.086, 0.156, 0.4, 'y', 0.028, 10);
-  leads(k, [-0.3, 0, 0.3], 0.55);
-  const l = led(0.2, 0.17, 0.06);
-  l.scale.set(0.8, 0.5, 0.8);
+    at(0.05, 0.02, 0.028, M.nickel, x, z);
+  k.cyl(0.055, 0.012, M.nickel, 0, y + 0.05, 0.23 - o, 'y', 0.055, 20);
+  k.cyl(0.034, 0.014, M.hole, 0, y + 0.05, 0.23 - o, 'y', 0.034, 16);
+  // Six soldered leads: two CAN pairs with power between them, bunched at the exit
+  [
+    [-0.24, M.wyel],
+    [-0.15, M.wgrn],
+    [-0.05, M.wblk],
+    [0.05, M.wred],
+    [0.15, M.wyel],
+    [0.24, M.wgrn],
+  ].forEach(([x, m], i) => {
+    const z = (i % 3 === 1 ? 0.45 : 0.53) - o;
+    k.cyl(0.036, 0.02, M.nickel, x * 0.92, y + 0.055, z, 'y', 0.026, 14);
+    k.tube(
+      [
+        [x * 0.92, y + 0.06, z],
+        [x * 0.96, y + 0.1, z + 0.1],
+        [x, y + 0.08, 0.6],
+      ],
+      0.036,
+      m,
+      8,
+    );
+  });
+  const l = led(0, y + 0.065, -0.19 - o);
+  l.scale.set(0.9, 0.5, 0.7);
+  out.leds.push(l);
+  k.g.add(l);
+  k.slab(line(shell), 0.533, M.haze, 0, 0, 0, {b: 0.045, seg: 10});
+  k.ring(0.09, 0.012, M.frost, 0, 0.535, 0.33 - o, 'y', 28);
+  k.ring(0.055, 0.008, M.frost, 0, 0.535, 0.33 - o, 'y', 24);
+  decal(k, 0.62, 0.2, 0.536, (g, T) => T('CTR', 0, 0, 0.155, {w: 800, c: '#7dbb2c'}), 0, -0.03 - o);
+}
+
+// NVIDIA's dev kit from its hardware layout page. The connector edge faces -z, with the DC jack at +x
+function jetson(k, out) {
+  const T = 0.3,
+    P = 0.36,
+    Z = -1.555;
+  k.slab(rr(3.94, 3.11, 0.12), T, M.jet, 0, 0, 0, {b: 0.035, seg: 8});
+  k.slab(rr(3.74, 2.5, 0.06), 0.06, M.pcbK, 0, T, -0.22, {b: 0.004});
+  for (const [x, z] of [
+    [1.72, -1.02],
+    [1.72, 0.82],
+    [-1.52, -1.0],
+    [-1.72, 0.88],
+  ]) {
+    k.cyl(0.11, 0.012, M.nickel, x, P, z, 'y', 0.11, 24);
+    k.add(new THREE.SphereGeometry(0.085, 18, 8, 0, Math.PI * 2, 0, HALF).scale(1, 0.55, 1), M.chip, x, P + 0.005, z);
+    k.box(0.085, 0.012, 0.02, M.hole, x, P + 0.05, z, 0);
+    k.box(0.02, 0.012, 0.085, M.hole, x, P + 0.05, z, 0);
+  }
+  // DC jack: 5.5 mm barrel with a 2.5 mm pin
+  k.ext(
+    [
+      [-0.18, 0],
+      [0.18, 0],
+      [0.18, 0.28],
+      [0.1, 0.43],
+      [-0.1, 0.43],
+      [-0.18, 0.28],
+    ],
+    0.16,
+    M.abs,
+    1.58,
+    P,
+    Z + 0.02,
+    {b: 0.012, holes: [[0, 0.22, 0.115]]},
+  );
+  k.cyl(0.17, 0.4, M.abs, 1.58, P + 0.2, Z + 0.36, 'z', 0.17, 28);
+  k.cyl(0.115, 0.01, M.hole, 1.58, P + 0.22, Z + 0.165, 'z', 0.115, 24);
+  k.cyl(0.049, 0.15, M.nickel, 1.58, P + 0.22, Z + 0.1, 'z', 0.049, 18);
+  // Power chips, coils and passives between the sockets and the module
+  for (const [w, h, d, m, x, z] of [
+    [0.26, 0.1, 0.26, M.chip, 1.2, -0.98],
+    [0.18, 0.05, 0.18, M.chip, 1.42, -0.72],
+    [0.22, 0.05, 0.16, M.chip, -0.14, -0.78],
+    [0.16, 0.05, 0.16, M.chip, -1.46, -0.72],
+    [0.14, 0.06, 0.2, M.copper, 1.3, 0.2],
+    [0.14, 0.06, 0.2, M.copper, 1.34, 0.9],
+  ])
+    k.box(w, h, d, m, x, P + h / 2, z, 0.01);
+  for (let i = 0; i < 46; i++) {
+    const x = 1.45 - ((i * 0.618) % 1) * 2.95;
+    k.box(0.055, 0.03, 0.03, i % 3 ? M.nickel : M.amber, x, P + 0.015, -0.76 - ((i * 0.377) % 1) * 0.1, 0);
+  }
+  // DisplayPort
+  k.box(0.68, 0.25, 0.6, M.tin, 0.9, P + 0.135, Z + 0.32, 0.02);
+  k.box(0.6, 0.17, 0.01, M.hole, 0.9, P + 0.135, Z + 0.019, 0);
+  k.box(0.5, 0.045, 0.02, M.chip, 0.9, P + 0.14, Z + 0.018, 0);
+  for (const x of [-0.16, 0.16]) k.box(0.05, 0.008, 0.2, M.hole, 0.9 + x, P + 0.262, Z + 0.2, 0);
+  // Two stacks of two USB-A sockets
+  for (const x of [0.18, -0.48]) {
+    k.box(0.57, 0.63, 0.7, M.tin, x, P + 0.32, Z + 0.37, 0.025);
+    k.box(0.3, 0.012, 0.3, M.tin, x, P + 0.638, Z + 0.32, 0.004);
+    for (const y of [0.17, 0.48]) {
+      k.box(0.5, 0.225, 0.01, M.hole, x, P + y, Z + 0.018, 0);
+      k.box(0.44, 0.07, 0.02, M.chip, x, P + y + 0.045, Z + 0.014, 0);
+      for (let i = -1.5; i < 2; i++) k.box(0.04, 0.008, 0.02, M.gold, x + i * 0.09, P + y + 0.007, Z + 0.012, 0);
+      for (const a of [-0.14, 0.14]) k.box(0.05, 0.02, 0.02, M.nickel, x + a, P + y - 0.1, Z + 0.012, 0);
+    }
+  }
+  // Gigabit Ethernet
+  k.box(0.64, 0.54, 0.84, M.tin, -1.14, P + 0.275, Z + 0.44, 0.02);
+  k.box(0.47, 0.3, 0.01, M.hole, -1.14, P + 0.25, Z + 0.018, 0);
+  k.box(0.26, 0.09, 0.01, M.hole, -1.14, P + 0.12, Z + 0.018, 0);
+  for (let i = 0; i < 8; i++) k.box(0.018, 0.02, 0.06, M.gold, -1.294 + i * 0.044, P + 0.37, Z + 0.02, 0, 0.7);
+  for (const [a, m] of [
+    [-0.24, M.green],
+    [0.24, M.amber],
+  ])
+    k.box(0.1, 0.08, 0.02, m, -1.14 + a, P + 0.47, Z + 0.016, 0.01);
+  // USB-C
+  k.box(0.35, 0.13, 0.32, M.tin, -1.68, P + 0.07, Z + 0.18, 0.055);
+  k.box(0.29, 0.075, 0.01, M.hole, -1.68, P + 0.07, Z + 0.018, 0);
+  k.box(0.22, 0.025, 0.014, M.chip, -1.68, P + 0.07, Z + 0.016, 0);
+  // 40-pin header down one side, two camera connectors down the other
+  k.box(0.2, 0.1, 2, M.chip, -1.72, P + 0.05, -0.18, 0.01);
+  for (let i = 0; i < 20; i++) for (const a of [-0.05, 0.05]) k.box(0.025, 0.34, 0.025, M.gold, -1.72 + a, P + 0.24, -1.13 + i * 0.1, 0);
+  for (const z of [-0.5, 0.42]) {
+    k.box(0.17, 0.1, 0.56, M.sock, 1.62, P + 0.05, z, 0.01);
+    k.box(0.06, 0.06, 0.6, M.chip, 1.73, P + 0.05, z, 0.01);
+    for (let i = 0; i < 11; i++) k.box(0.05, 0.01, 0.018, M.nickel, 1.52, P + 0.01, z - 0.24 + i * 0.048, 0);
+  }
+  // Module in its edge connector, held by two spring clips
+  k.box(2.8, 0.26, 0.26, M.chip, 0.06, P + 0.13, -0.58, 0.02);
+  k.box(2.66, 0.03, 0.06, M.hole, 0.06, P + 0.262, -0.52, 0);
+  for (let i = 0; i < 58; i++) k.box(0.022, 0.012, 0.07, M.gold, -1.24 + i * 0.0452, P + 0.012, -0.74, 0);
+  for (const x of [-1.38, 1.5]) k.box(0.08, 0.22, 0.42, M.nickel, x, P + 0.13, -0.4, 0.015);
+  k.slab(rr(2.74, 1.76, 0.03), 0.045, M.pcbK, 0.06, P + 0.24, 0.3, {b: 0.003});
+  for (const [x, z] of [
+    [1.2, -0.38],
+    [0.5, -0.4],
+    [-0.4, -0.4],
+    [-1.05, -0.38],
+  ])
+    k.box(0.16, 0.05, 0.1, M.chip, x, P + 0.3, z, 0.008);
+  // Heat sink: finned block with a solid lid, and the fan sunk into a round well
+  const hx = 0.06,
+    hz = 0.42,
+    W = 2.5,
+    D = 1.62,
+    y0 = P + 0.3,
+    y1 = 1.24;
+  k.box(W, 0.1, D, M.anod, hx, y0 + 0.05, hz, 0.01);
+  // Fins run the long way, so the slots show at the two short ends
+  for (let i = 0; i < 10; i++)
+    k.box(W - 0.02, y1 - y0 - 0.1, i % 9 ? 0.05 : 0.07, M.anod, hx, (y0 + y1) / 2 + 0.05, hz + (i - 4.5) * 0.172, 0);
+  k.slab(rr(W, D, 0.03), 0.13, M.anod, hx, y1, hz, {b: 0.012, holes: [[0.36, 0, 0.71]]});
+  const fx = hx + 0.36;
+  k.add(new THREE.CylinderGeometry(0.712, 0.712, 0.42, 56, 1, true), M.wellIn, fx, y1 - 0.09, hz);
+  k.cyl(0.71, 0.012, M.hole, fx, y1 - 0.3, hz, 'y', 0.71, 48);
+  const fan = new THREE.Group(),
+    f = new Kit();
+  f.cyl(0.34, 0.2, M.abs, 0, -0.02, 0, 'y', 0.32, 40);
+  f.ring(0.06, 0.006, M.nickel, 0, 0.083, 0, 'y', 20);
+  f.cyl(0.02, 0.01, M.nickel, 0, 0.082, 0, 'y', 0.02, 10);
+  for (let i = 0; i < 9; i++) {
+    // Blades sweep back and twist along their length
+    const a = (i * Math.PI * 2) / 9,
+      g = new THREE.PlaneGeometry(0.4, 0.26, 8, 2),
+      q = g.attributes.position;
+    for (let j = 0; j < q.count; j++) {
+      const u = q.getX(j) / 0.4 + 0.5,
+        w = q.getY(j),
+        t = 0.95 - u * 0.35,
+        R = 0.3 + u * 0.385,
+        th = a + u * 0.42 + (w * Math.cos(t)) / R;
+      q.setXYZ(j, Math.cos(th) * R, w * Math.sin(t) - 0.02, Math.sin(th) * R);
+    }
+    g.computeVertexNormals();
+    f.add(g, M.blade);
+  }
+  fan.add(f.done());
+  fan.position.set(fx, y1 + 0.01, hz);
+  k.g.add(fan);
+  out.fan = fan;
+  const l = led(-1.36, P + 0.02, -0.62);
+  l.scale.set(0.6, 0.4, 0.6);
   out.leds.push(l);
   k.g.add(l);
 }
@@ -1119,8 +1340,26 @@ function beam(k, out, rx) {
 // Kraken X60 and X44, from the maker's CAD and drawing. The shaft leaves at -z and the wiring end is at +z.
 // The wiring cover is left off, so the terminals show the way they do while you wire one.
 const KRAKEN = {
-  X60: {r: 1.178, flat: 1.3, half: 0.31, bc: 1, slope: [0.3, 2.938, 1.16, 2.53], pwr: [0.561, -0.5, 2.6], can: [0.256, -0.709, 2.49], plugs: [0.82, 1.815]},
-  X44: {r: 0.866, flat: 1.0, half: 0.24, bc: 0.6875, slope: [0.6, 2.938, 0.866, 2.6], pwr: [0.468, -0.401, 2.63], can: [0.248, -0.639, 2.51], plugs: []},
+  X60: {
+    r: 1.178,
+    flat: 1.3,
+    half: 0.31,
+    bc: 1,
+    slope: [0.3, 2.938, 1.16, 2.53],
+    pwr: [0.561, -0.5, 2.6],
+    can: [0.256, -0.709, 2.49],
+    plugs: [0.82, 1.815],
+  },
+  X44: {
+    r: 0.866,
+    flat: 1.0,
+    half: 0.24,
+    bc: 0.6875,
+    slope: [0.6, 2.938, 0.866, 2.6],
+    pwr: [0.468, -0.401, 2.63],
+    can: [0.248, -0.639, 2.51],
+    plugs: [],
+  },
 };
 function kraken(k, out, name) {
   const d = KRAKEN[name],
@@ -1274,7 +1513,14 @@ function kraken(k, out, name) {
               g.lineWidth = t * h * 0.9;
               g.beginPath();
               g.moveTo(q * x * w * 0.56, y * h);
-              g.bezierCurveTo(q * (x - 0.2) * w * 0.56, y * h * 0.8, q * (x + 0.12) * w * 0.56, y * h * 0.4, q * (x - u) * w * 0.56, y * h * 0.12);
+              g.bezierCurveTo(
+                q * (x - 0.2) * w * 0.56,
+                y * h * 0.8,
+                q * (x + 0.12) * w * 0.56,
+                y * h * 0.4,
+                q * (x - u) * w * 0.56,
+                y * h * 0.12,
+              );
               g.stroke();
             }
           g.save();
@@ -1325,6 +1571,7 @@ export const REAL = {
   roborio,
   radio,
   cancoder,
+  jetson,
   beamTx: (k, o) => beam(k, o, false),
   beamRx: (k, o) => beam(k, o, true),
   x60: (k, o) => kraken(k, o, 'X60'),

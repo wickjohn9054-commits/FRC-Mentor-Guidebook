@@ -666,6 +666,11 @@ export class View {
       E = flip ? A : B,
       // Some parts carry their cable straight out for a set distance before it drops
       out = (e) => this.sim.parts.get(e.p).o.run || Math.max(0.7, od * 6);
+    // On a motor standing on its shaft, ring terminals leave sideways so the leads hang clear of the body
+    for (const P of [A, B])
+      if (/^ring/.test(P.q.conn) && P.dir.y > 0.4) {
+        P.dir.setY(0).normalize().setY(0.3);
+      }
     const s1 = S.pos.clone().addScaledVector(S.dir, 0.35),
       s2 = S.pos.clone().addScaledVector(S.dir, out(flip ? w.b : w.a)),
       e1 = E.pos.clone().addScaledVector(E.dir, 0.35),

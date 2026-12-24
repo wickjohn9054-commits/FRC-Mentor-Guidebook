@@ -157,7 +157,11 @@ function pdp2() {
 // Two studs and two CAN screws. CAN in and CAN out share the screws, which is how a daisy chain is made
 const kraken = ([px, py, pz], [cx, cy, cz]) => [
   port('pwr', 'Power', 'pair', v(0, py, pz - 1.26), v(0, -0.5, 1), 'ringP', {sp: px * 2, ax: v(-1, 0, 0)}),
-  port('can1', 'CAN in', 'can', v(0, cy, cz - 1.27), v(-0.4, -0.5, 1), 'ringC', {nm: {H: 'H', L: 'L'}, sp: cx * 2, mk: v(-0.62, -0.2, 0.3)}),
+  port('can1', 'CAN in', 'can', v(0, cy, cz - 1.27), v(-0.4, -0.5, 1), 'ringC', {
+    nm: {H: 'H', L: 'L'},
+    sp: cx * 2,
+    mk: v(-0.62, -0.2, 0.3),
+  }),
   port('can2', 'CAN out', 'can', v(0, cy, cz - 1.24), v(0.4, -0.5, 1), 'ringC', {nm: {H: 'H', L: 'L'}, sp: cx * 2, mk: v(0.62, -0.2, 0.3)}),
 ];
 
@@ -385,16 +389,16 @@ export const PARTS = {
     size: [2.126, 1.181, 4.525],
     dev: {p: 'pwr.+', n: 'pwr.-', vmin: 6, vabs: 30, I: 0.8, rev: 'burn', boot: 5},
     ports: [
-      port('pwr', '12 V input', 'pair', v(0.76, 0.42, 2.33), v(0, 0, 1), 'weid', {sp: 0.14}),
-      port('rio', 'RIO port', 'eth', v(0.14, 0.5, 2.3), v(0, 0, 1), 'rj45'),
-      port('ds', 'DS port', 'eth', v(0.66, 0.5, -2.3), v(0, 0, -1), 'rj45'),
-      port('aux1', 'AUX 1', 'eth', v(-0.06, 0.5, -2.3), v(0, 0, -1), 'rj45'),
-      port('aux2', 'AUX 2', 'eth', v(-0.6, 0.5, 2.3), v(0, 0, 1), 'rj45'),
+      port('pwr', '12 V input', 'pair', v(0.56, 0.4, 2.33), v(0, 0, 1), 'weid', {sp: 0.14}),
+      port('rio', 'RIO port', 'eth', v(0.04, 0.5, 2.3), v(0, 0, 1), 'rj45'),
+      port('ds', 'DS port', 'eth', v(0.28, 0.5, -2.3), v(0, 0, -1), 'rj45'),
+      port('aux1', 'AUX 1', 'eth', v(-0.28, 0.5, -2.3), v(0, 0, -1), 'rj45'),
+      port('aux2', 'AUX 2', 'eth', v(-0.54, 0.5, 2.3), v(0, 0, 1), 'rj45'),
     ],
     about:
       'Links the robot to the field on 6 GHz. Power it from a 10 A channel on the 12 V terminals, from passive PoE on the RIO port, or both.',
     tips: [
-      'Leave all DIP switches off unless you want PoE on an AUX port.',
+      'The DIP switches are on the underside, so set them before you mount it. Leave them all off unless you want PoE on an AUX port.',
       'Mount it high, away from motors, with its lights visible (R707).',
     ],
   },
@@ -451,9 +455,13 @@ export const PARTS = {
     short: 'CANcoder',
     cat: 'Sensors',
     can: true,
-    size: [1.1, 0.5, 1.1],
+    size: [0.86, 0.54, 1.06],
     dev: ctreSense(0.05),
-    ports: [port('pwr', 'Power leads', 'pair', v(0, 0.2, 0.62), v(0, 0, 1), 'lead', {sp: 0.14}), ...canPorts(0.62, 0.3)],
+    ports: [
+      port('pwr', 'Power leads', 'pair', v(0, 0.2, 0.6), v(0, 0, 1), 'lead', {sp: 0.1, ax: v(-1, 0, 0), mk: v(0, 0.12, 0.1)}),
+      port('can1', 'CAN in', 'can', v(-0.195, 0.2, 0.6), v(-0.15, 0, 1), 'lead', {nm: {H: 'H', L: 'L'}, sp: 0.09, mk: v(-0.2, 0, 0.1)}),
+      port('can2', 'CAN out', 'can', v(0.195, 0.2, 0.6), v(0.15, 0, 1), 'lead', {nm: {H: 'H', L: 'L'}, sp: 0.09, mk: v(0.2, 0, 0.1)}),
+    ],
     about: 'Absolute magnetic encoder. It reads a magnet on the shaft, so the robot knows a wheel or arm angle the moment it powers up.',
     tips: ['Rapid bright green: CAN good and magnet in range.', 'Uses about 50 mA, so several can share one fused channel.'],
   },
@@ -592,13 +600,13 @@ export const PARTS = {
     name: 'Jetson Orin Nano dev kit',
     short: 'Jetson',
     cat: 'Vision',
-    size: [3.95, 1.36, 3.1],
+    size: [3.94, 1.38, 3.11],
     dev: {p: 'pwr.+', n: 'pwr.-', vmin: 9, vabs: 21, I: 0, P: 20, rev: 'burn', boot: 7},
     ports: [
-      port('pwr', 'DC jack', 'pair', v(-1.6, 0.35, -1.55), v(0, 0, -1), 'barrel', {sp: 0.12}),
-      port('eth', 'Ethernet', 'eth', v(-0.3, 0.45, -1.55), v(0, 0, -1), 'rj45'),
+      port('pwr', 'DC jack', 'pair', v(1.58, 0.58, -1.6), v(0, 0, -1), 'barrel', {sp: 0.12}),
+      port('eth', 'Ethernet', 'eth', v(-1.14, 0.61, -1.55), v(0, 0, -1), 'rj45'),
       ...[0, 1, 2, 3].map((i) =>
-        port('usb' + i, `USB ${i}`, 'usbh', v(0.5 + (i % 2) * 0.65, i < 2 ? 0.3 : 0.65, -1.55), v(0, 0, -1), 'usba'),
+        port('usb' + i, `USB ${i}`, 'usbh', v(i % 2 ? -0.48 : 0.18, i < 2 ? 0.53 : 0.84, -1.55), v(0, 0, -1), 'usba'),
       ),
     ],
     about: 'Coprocessor for multi-camera AprilTag tracking and neural networks. The DC jack accepts 9 to 20 V.',

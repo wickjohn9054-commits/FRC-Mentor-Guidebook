@@ -111,6 +111,16 @@ export class Inspector {
     if (this.mod) dir.x *= -1;
     else {
       dir.normalize();
+      // Start on the side with the most connectors, a little off to whichever side the camera was on
+      const g = this.parts[0].group,
+        side = new V3();
+      for (const p of this.parts[0].p.def.ports) side.add(new V3(...p.dir).transformDirection(g.matrixWorld));
+      side.divideScalar(this.parts[0].p.def.ports.length).setY(0);
+      if (side.length() > 0.45) {
+        side.normalize();
+        const turn = Math.sign(side.z * dir.x - side.x * dir.z) || 1;
+        dir.copy(side.applyAxisAngle(new V3(0, 1, 0), turn * 0.6));
+      }
       dir.y = Math.max(dir.y, 0.6);
     }
     view.fly(c.clone().addScaledVector(dir.normalize(), (r / f) * 1.12), c, now);

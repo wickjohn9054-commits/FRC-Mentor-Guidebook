@@ -62,31 +62,6 @@ const B = {
       k.box(0.05, 0.04, 0.05, M.copper, -2.85 + i * 0.315, 0.06, 0.12, 0);
     }
   },
-  jetson(k, out) {
-    k.box(3.95, 0.07, 3.1, M.pcbK, 0, 0.24, 0, 0.02);
-    for (const x of [-1.8, 1.8]) for (const z of [-1.4, 1.4]) k.cyl(0.1, 0.24, M.brass, x, 0.12, z, 'y', 0.1, 6);
-    k.box(2.7, 0.12, 2.0, M.anod, 0.1, 0.42, 0.35, 0.02);
-    for (let i = 0; i < 17; i++) k.box(0.05, 0.62, 2.0, M.anod, -1.14 + i * 0.155, 0.76, 0.35, 0);
-    k.cyl(0.74, 0.1, M.abs2, 0.1, 1.09, 0.35);
-    rj45(k, -0.3, 0.55, -1.55, -1);
-    for (const x of [0.5, 1.15]) for (const y of [0.4, 0.7]) usba(k, x, y, -1.55, -1);
-    k.box(0.36, 0.42, 0.5, M.chip, -1.6, 0.46, -1.3, 0.02);
-    k.cyl(0.11, 0.02, M.hole, -1.6, 0.42, -1.56, 'z');
-    k.cyl(0.04, 0.04, M.gold, -1.6, 0.42, -1.56, 'z');
-    k.box(0.36, 0.14, 0.2, M.steel, 1.72, 0.34, -1.45, 0.04);
-    k.box(1.9, 0.24, 0.2, M.chip, 0.2, 0.38, 1.44, 0);
-    const fan = new THREE.Group(),
-      f = new Kit();
-    f.cyl(0.22, 0.13, M.chip, 0, 0, 0);
-    for (let i = 0; i < 9; i++)
-      f.add(new THREE.BoxGeometry(0.46, 0.02, 0.2).translate(0.42, 0, 0), M.abs, 0, 0, 0, 0.5, (i * Math.PI * 2) / 9, 0);
-    fan.add(f.done());
-    fan.position.set(0.1, 1.15, 0.35);
-    k.g.add(fan);
-    out.fan = fan;
-    out.leds.push(led(1.4, 0.3, -1.2));
-    k.g.add(out.leds[0]);
-  },
   term(k) {
     k.cyl(0.07, 0.3, M.light, 0, 0.14, 0, 'x');
     for (const [x, m] of [

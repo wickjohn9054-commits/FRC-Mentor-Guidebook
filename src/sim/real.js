@@ -1116,80 +1116,200 @@ function beam(k, out, rx) {
   k.g.add(l);
 }
 
-function kraken(k, out, r, name) {
-  // Round body with one flat, so it can sit on a plate
-  const body = (q, cut = 0.9) => {
-    const s = new THREE.Shape(),
-      a = Math.acos(cut);
-    s.absarc(0, 0, q, -HALF + a, -HALF - a + Math.PI * 2, false);
-    return s;
-  };
-  k.ext(body(r), 2.42, M.satin, 0, 0, -1.28, {b: 0.035, seg: 56});
-  k.ext(body(r * 0.985), 0.02, M.hole, 0, 0, 1.135, {b: 0, seg: 48});
-  k.ext(body(r), 0.36, M.satin, 0, 0, 1.15, {b: 0.04, seg: 56});
-  k.cyl(0.375, 0.1, M.satin, 0, 0, -1.33, 'z', 0.375, 40);
-  k.ring(0.26, 0.05, M.steel, 0, 0, -1.38, 'z', 32);
-  k.cyl(0.24, 0.02, M.hole, 0, 0, -1.375, 'z', 0.24, 24);
-  const bc = name === 'X60' ? 1 : 0.6875;
+// Kraken X60 and X44, from the maker's CAD and drawing. The shaft leaves at -z and the wiring end is at +z.
+// The wiring cover is left off, so the terminals show the way they do while you wire one.
+const KRAKEN = {
+  X60: {r: 1.178, flat: 1.3, half: 0.31, bc: 1, slope: [0.3, 2.938, 1.16, 2.53], pwr: [0.561, -0.5, 2.6], can: [0.256, -0.709, 2.49], plugs: [0.82, 1.815]},
+  X44: {r: 0.866, flat: 1.0, half: 0.24, bc: 0.6875, slope: [0.6, 2.938, 0.866, 2.6], pwr: [0.468, -0.401, 2.63], can: [0.248, -0.639, 2.51], plugs: []},
+};
+function kraken(k, out, name) {
+  const d = KRAKEN[name],
+    r = d.r,
+    F = -1.28, // mounting face
+    seam = 2.46,
+    lip = -0.07; // lower edge of the electronics housing
+  // Teardrop outline: a circle with two flats running down to a narrow keel
+  const L = Math.hypot(d.half, d.flat),
+    a1 = Math.atan2(-d.flat, d.half) + Math.acos(r / L),
+    drop = (q) => {
+      const s = new THREE.Shape(),
+        f = q / r;
+      s.moveTo(-d.half * f, -d.flat * f);
+      s.lineTo(d.half * f, -d.flat * f);
+      s.absarc(0, 0, q, a1, Math.PI - a1, false);
+      s.closePath();
+      return s;
+    };
+  k.ext(drop(r), seam, M.motor, 0, 0, F, {b: 0.045, seg: 64});
+  k.ext(drop(r * 0.988), 0.03, M.hole, 0, 0, F + seam - 0.4, {b: 0, seg: 48});
+  k.ext(drop(r * 1.001), 0.36, M.motor, 0, 0, F + seam - 0.375, {b: 0.012, seg: 64});
+  // Mounting face: centring boss, bearing and #10-32 holes every 30°, none at the keel
+  k.cyl(0.375, 0.22, M.motor, 0, 0, F - 0.109, 'z', 0.375, 48);
+  k.cyl(0.255, 0.012, M.steel, 0, 0, F - 0.222, 'z', 0.255, 36);
+  k.cyl(0.2, 0.014, M.hole, 0, 0, F - 0.224, 'z', 0.2, 30);
   for (let i = 0; i < 12; i++) {
+    if (i === 9) continue;
     const a = (i * Math.PI) / 6;
-    if (Math.sin(a) < -0.8) continue;
-    k.cyl(0.085, 0.02, M.hole, Math.cos(a) * bc, Math.sin(a) * bc, -1.282, 'z', 0.085, 16);
-    k.ring(0.08, 0.012, M.steel, Math.cos(a) * bc, Math.sin(a) * bc, -1.29, 'z', 16);
+    k.cyl(0.095, 0.01, M.hole, Math.cos(a) * d.bc, Math.sin(a) * d.bc, F - 0.002, 'z', 0.095, 20);
+    k.ring(0.095, 0.01, M.satin, Math.cos(a) * d.bc, Math.sin(a) * d.bc, F - 0.003, 'z', 20);
   }
-  // Two vent plugs on top
-  for (const z of [-0.3, 0.55]) {
-    k.cyl(0.13, 0.05, M.satin, 0, r + 0.015, z, 'y', 0.12, 24);
-    k.add(new THREE.SphereGeometry(0.12, 20, 8, 0, Math.PI * 2, 0, HALF).scale(1, 0.5, 1), M.satin, 0, r + 0.04, z);
+  // Case screws near the face, on both sides
+  for (const a of [0.62, -0.42, Math.PI - 0.62, Math.PI + 0.42]) {
+    const at = (q) => [Math.cos(a) * q, Math.sin(a) * q, F + 0.33];
+    k.add(new THREE.CylinderGeometry(0.075, 0.075, 0.02, 20), M.hole, ...at(r - 0.006), 0, 0, a - HALF);
+    k.add(new THREE.CylinderGeometry(0.058, 0.058, 0.02, 20), M.satin, ...at(r - 0.002), 0, 0, a - HALF);
+  }
+  // Plugs on top that come out for liquid or air cooling
+  for (const q of d.plugs) {
+    const z = F + q;
+    k.cyl(0.135, 0.05, M.satin, 0, r + 0.02, z, 'y', 0.125, 28);
+    k.add(new THREE.SphereGeometry(0.125, 24, 8, 0, Math.PI * 2, 0, HALF).scale(1, 0.45, 1), M.satin, 0, r + 0.045, z);
     k.cyl(0.05, 0.01, M.hole, 0, r + 0.1, z, 'y', 0.05, 6);
   }
-  // Power and CAN terminals on the back cap
-  for (const s of [-1, 1]) {
-    k.box(0.5, 0.5, 0.1, M.abs2, s * 0.31, r * 0.45, 1.52, 0.05);
-    k.cyl(0.14, 0.12, s < 0 ? M.red : M.chip, s * 0.31, r * 0.45, 1.56, 'z', 0.14, 20);
-    k.screw(s * 0.31, r * 0.45, 1.64, 0.1, 'z');
-    k.box(0.42, 0.24, 0.06, M.abs2, s * r * 0.5, -r * 0.38, 1.52, 0.03);
-    for (const q of [-1, 1]) k.screw(s * r * 0.5 + q * 0.11, -r * 0.38, 1.56, 0.06, 'z');
+  // Electronics housing: upright band, then a sloped and finned heat sink
+  const [y0, z0, y1, z1] = d.slope,
+    cut = (lo, hi) => {
+      const s = new THREE.Shape(),
+        q = r * 0.985,
+        a = Math.asin(lo / q),
+        b = hi ? Math.asin(hi / q) : HALF;
+      s.absarc(0, 0, q, a, b, false);
+      if (hi) s.absarc(0, 0, q, Math.PI - b, Math.PI - a, false);
+      else s.absarc(0, 0, q, HALF, Math.PI - a, false);
+      s.closePath();
+      return s;
+    },
+    top = (y) => z0 + ((y - y0) / (y1 - y0)) * (z1 - z0);
+  k.ext(cut(lip, y0), z0 - seam + 0.01, M.motor, 0, 0, F + seam - 0.01, {b: 0.012, seg: 32});
+  const g = new THREE.ExtrudeGeometry(cut(y0), {depth: 1, bevelEnabled: false, curveSegments: 40}),
+    v = g.attributes.position;
+  for (let i = 0; i < v.count; i++) if (v.getZ(i) > 0) v.setZ(i, Math.max(0.01, top(v.getY(i)) - seam));
+  g.computeVertexNormals();
+  k.add(g, M.motor, 0, 0, F + seam);
+  const tilt = Math.atan2(z0 - z1, y1 - y0),
+    len = Math.hypot(y1 - y0, z0 - z1),
+    // u runs up the slope
+    slope = (x, u, lift, w, h, t, m, b = 0.012) =>
+      k.box(w, h, t, m, x, y0 + u * Math.cos(tilt) + lift * Math.sin(tilt), F + z0 - u * Math.sin(tilt) + lift * Math.cos(tilt), b, -tilt);
+  const n = name === 'X60' ? 5 : 2;
+  for (let i = 0; i < n; i++) {
+    const u = name === 'X60' ? 0.1 + i * 0.155 : 0.07 + i * 0.12,
+      y = y0 + u * Math.cos(tilt),
+      w = 2 * Math.sqrt(Math.max(0.02, r * r - y * y)) * (i === 0 || i === 1 ? 0.62 : 0.74);
+    slope(0, u, 0.002, w, 0.085, 0.012, M.hole);
+    slope(0, u + 0.052, 0.015, w + 0.03, 0.03, 0.06, M.motor);
   }
-  // Printed name wraps around both sides
+  if (name === 'X44')
+    for (let i = 0; i < 2; i++) {
+      k.box(0.8 - i * 0.05, 0.09, 0.012, M.hole, 0, 0.36 + i * 0.16, F + z0 + 0.002, 0);
+      k.box(0.84 - i * 0.05, 0.03, 0.05, M.motor, 0, 0.415 + i * 0.16, F + z0 + 0.01, 0.012);
+    }
   for (const s of [-1, 1]) {
-    const w = 2.0,
-      h = r * 1.0,
-      p = print(w, h, (g, T) => {
-        T('KRAKEN', 0, -h * 0.1, h * 0.36, {w: 800, c: '#eef2f5'});
-        T(name, 0, h * 0.25, h * 0.32, {w: 800, c: '#2f8fe6'});
-        g.fillStyle = '#2f8fe6';
-        g.fillRect(-w * 0.42, -h * 0.4, w * 0.84, h * 0.045);
-      });
+    const x = s * r * 0.71,
+      u = 0.2 * len;
+    if (name === 'X60') {
+      const y = y0 + u * Math.cos(tilt),
+        z = F + z0 - u * Math.sin(tilt);
+      k.add(new THREE.CylinderGeometry(0.125, 0.14, 0.05, 28), M.motor, x, y, z + 0.01, HALF - tilt);
+      k.add(new THREE.CylinderGeometry(0.075, 0.075, 0.02, 24), M.hole, x, y + 0.014, z + 0.032, HALF - tilt);
+    }
+    // Green light pipes at the lower edge, wrapping onto the sides
+    k.box(0.22, 0.06, 0.012, M.pipe, s * (r * 0.985 - 0.12), lip + 0.035, F + z0 + 0.002, 0);
+    k.box(0.012, 0.06, z0 - seam, M.pipe, s * (r * 0.985 + 0.002), lip + 0.035, F + (z0 + seam) / 2, 0);
+    const l = led(s * (r * 0.985 - 0.12), lip + 0.035, F + z0 + 0.012);
+    l.scale.set(1.5, 0.45, 0.25);
+    l.material.color.set('#9be88f');
+    out.leds.push(l);
+    // Power stud and CAN screw on each side of the keel
+    const [px, py, pz] = d.pwr,
+      [cx, cy, cz] = d.can;
+    k.cyl(0.16, 0.05, M.abs2, s * px, py, F + seam + 0.02, 'z', 0.17, 28);
+    k.cyl(0.14, pz - seam, M.nickel, s * px, py, F + (seam + pz) / 2, 'z', 0.14, 28);
+    k.cyl(0.066, 0.01, M.hole, s * px, py, F + pz + 0.001, 'z', 0.066, 20);
+    k.screw(s * px, py, F + pz + 0.04, 0.1, 'z');
+    k.cyl(0.125, 0.03, M.abs2, s * cx, cy, F + seam + 0.012, 'z', 0.13, 24);
+    k.cyl(0.108, cz - seam, M.nickel, s * cx, cy, F + (seam + cz) / 2, 'z', 0.108, 24);
+    k.screw(s * cx, cy, F + cz + 0.03, 0.062, 'z');
+    k.cyl(0.05, 0.012, M.hole, s * r * 0.72, py + 0.12, F + seam + 0.002, 'z', 0.05, 14);
+  }
+  k.cyl(0.075, 0.03, M.motor, 0, d.pwr[1] - 0.13, F + seam + 0.01, 'z', 0.075, 20);
+  k.cyl(0.035, 0.034, M.hole, 0, d.pwr[1] - 0.13, F + seam + 0.012, 'z', 0.035, 6);
+  const mark = (w, h, x, y, z, draw) => {
+    const m = print(w, h, draw, 180);
+    m.position.set(x, y, z);
+    k.g.add(m);
+  };
+  mark(r * 1.9, r * 1.9, 0, 0, F + seam + 0.006, (g, T) => {
+    const [px, py] = d.pwr,
+      [cx, cy] = d.can,
+      t = (q, x, y, c, h = 0.15) => T(q, x, -y, h, {w: 800, c});
+    t('−', -px - 0.2, py - 0.1, '#eef0f2', 0.2);
+    t('+', px + 0.2, py - 0.1, '#ff3b30', 0.2);
+    t('H', -cx - 0.01, cy - 0.2, '#c8d62f', 0.13);
+    t('L', cx + 0.01, cy - 0.2, '#4fbf4a', 0.13);
+  });
+  mark(r * 1.8, 0.32, 0, (lip + y0) / 2 + 0.05 - (name === 'X44' ? 0.17 : 0), F + z0 + 0.006, (g, T) => {
+    const h = r * 0.235;
+    g.transform(1.22, 0, -0.18, 1, 0, 0);
+    T('TALON', -r * 0.24, 0.01, h, {w: 800, c: '#b9cf2b'});
+    T('FX', r * 0.41, 0.01, h, {w: 800, c: '#eef2f5'});
+  });
+  // Name on both sides, over blue sweeps
+  for (const s of [-1, 1]) {
+    const w = 1.95,
+      h = r * 1.05,
+      p = print(
+        w,
+        h,
+        (g, T) => {
+          g.lineCap = 'round';
+          g.strokeStyle = '#1e6fd0';
+          for (const q of [-1, 1])
+            for (const [x, y, u, t] of [
+              [0.62, -0.46, 0.2, 0.075],
+              [0.4, -0.38, 0.12, 0.06],
+              [0.66, 0.4, -0.22, 0.07],
+              [0.36, 0.42, -0.1, 0.055],
+            ]) {
+              g.lineWidth = t * h * 0.9;
+              g.beginPath();
+              g.moveTo(q * x * w * 0.56, y * h);
+              g.bezierCurveTo(q * (x - 0.2) * w * 0.56, y * h * 0.8, q * (x + 0.12) * w * 0.56, y * h * 0.4, q * (x - u) * w * 0.56, y * h * 0.12);
+              g.stroke();
+            }
+          g.save();
+          g.transform(1.32, 0, -0.16, 1, 0, 0);
+          T('KRAKEN', 0, -h * 0.02, h * 0.23, {w: 700, c: '#f2f5f8'});
+          T(name, 0, h * 0.22, h * 0.19, {w: 600, c: '#f2f5f8'});
+          g.restore();
+        },
+        220,
+      ),
+      a = h / r;
     p.geometry.dispose();
-    const a = h / r;
-    p.geometry = new THREE.CylinderGeometry(r + 0.004, r + 0.004, w, 20, 1, true, -a / 2, a).rotateZ(HALF);
+    p.geometry = new THREE.CylinderGeometry(r + 0.004, r + 0.004, w, 24, 1, true, -a / 2, a).rotateZ(HALF);
     // u runs around the barrel on a cylinder; swap so the text runs along it
     const uv = p.geometry.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, 1 - uv.getY(i), uv.getX(i));
-    p.geometry.rotateX(-0.75).rotateY(s > 0 ? HALF : -HALF);
-    p.position.z = 0;
+    p.geometry.rotateX(-0.2).rotateY(s > 0 ? HALF : -HALF);
+    p.position.z = F + 1.32;
     k.g.add(p);
-  }
-  for (const x of [-0.14, 0.14]) {
-    const l = led(x, -r * 0.68, 1.51);
-    l.scale.set(0.8, 0.8, 0.4);
-    out.leds.push(l);
   }
   k.g.add(...out.leds);
   const sh = new THREE.Group(),
     q = new Kit(),
     sp = new THREE.Shape();
-  // Splined output shaft
-  for (let i = 0; i < 64; i++) {
-    const a = (i / 64) * Math.PI * 2,
-      R = i % 4 < 2 ? 0.187 : 0.162;
+  // Splined output shaft, 14 teeth, 1.25 in long with a tapped end
+  for (let i = 0; i < 112; i++) {
+    const a = (i / 112) * Math.PI * 2,
+      R = i % 8 < 4 ? 0.157 : 0.136;
     i ? sp.lineTo(Math.cos(a) * R, Math.sin(a) * R) : sp.moveTo(R, 0);
   }
-  q.ext(sp, 0.72, M.steel, 0, 0, -0.62, {b: 0.012, holes: [[0, 0, 0.06]]});
-  q.box(0.05, 0.1, 0.02, M.red, 0, 0.11, -0.625, 0);
+  q.ext(sp, 1.3, M.steel, 0, 0, -1.25, {b: 0.012, holes: [[0, 0, 0.075]]});
+  q.cyl(0.078, 0.02, M.hole, 0, 0, -0.9, 'z', 0.078, 16);
+  q.box(0.05, 0.07, 0.02, M.red, 0, 0.115, -1.255, 0);
   sh.add(q.done());
-  sh.position.z = -1.4;
+  sh.position.z = F - 0.219;
   k.g.add(sh);
   out.shaft = sh;
 }
@@ -1207,6 +1327,6 @@ export const REAL = {
   cancoder,
   beamTx: (k, o) => beam(k, o, false),
   beamRx: (k, o) => beam(k, o, true),
-  x60: (k, o) => kraken(k, o, 1.18, 'X60'),
-  x44: (k, o) => kraken(k, o, 0.865, 'X44'),
+  x60: (k, o) => kraken(k, o, 'X60'),
+  x44: (k, o) => kraken(k, o, 'X44'),
 };

@@ -199,9 +199,12 @@ export function endMesh(conn, awg, color) {
     k.cyl(r * 1.25, 0.5, M.copper, 0, 0, 0.42, 'z', r * 1.2, 16);
     k.cyl(r * 1.35, 0.35, new THREE.MeshStandardMaterial({color, roughness: 0.7}), 0, 0, 0.72, 'z', r * 1.3, 16);
   } else if (conn === 'ringP' || conn === 'ringC') {
-    const q = conn === 'ringP' ? 0.13 : 0.07;
-    k.ring(q, q * 0.4, M.steel, 0, 0, 0, 'z', 20);
-    k.cyl(r * 1.15, 0.26, M.steel, 0, -q * 0.6, 0.16, 'z', r * 1.1, 14);
+    const q = conn === 'ringP' ? 0.12 : 0.075;
+    // Flat lug under the screw head, crimp barrel and a sleeve in the wire's colour
+    k.ring(q, q * 0.42, M.nickel, 0, 0, 0, 'y', 24);
+    k.box(q * 0.9, q * 0.3, q * 0.9, M.nickel, 0, 0, q * 1.5, 0.01);
+    k.cyl(r * 1.2, q * 2, M.nickel, 0, 0, q * 2.6, 'z', r * 1.15, 14);
+    k.cyl(r * 1.35, q * 2.2, new THREE.MeshStandardMaterial({color, roughness: 0.7}), 0, 0, q * 4.2, 'z', r * 1.25, 16);
   } else if (conn === 'sl' || conn === 'microfit') k.box(0.12, 0.12, 0.4, M.chip, 0, 0, 0.12, 0.02);
   else if (conn === 'lead') {
     k.box(r * 3, r * 3, 0.34, M.chip, 0, 0, 0.1, 0.02);

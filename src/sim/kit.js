@@ -148,6 +148,8 @@ export function materials(aniso = 8) {
     pcbK: std({color: '#14171c', roughness: 0.4, metalness: 0.15}),
     jet: phy({color: '#0d0e10', roughness: 0.24, clearcoat: 0.6, clearcoatRoughness: 0.2}), // glossy moulded black
     flag: std({color: '#e3c414', roughness: 0.42}),
+    motor: phy({color: '#131416', roughness: 0.46, metalness: 0.35, roughnessMap: wear, clearcoat: 0.2, clearcoatRoughness: 0.5}), // anodised motor can
+    pipe: std({color: '#4fd14a', roughness: 0.4, emissive: '#1f7a1c', emissiveIntensity: 0.35}),
     // Moulded black plastic with a fine satin texture
     shellK: std({color: '#17181a', roughness: 0.58, bumpMap: grain, bumpScale: 0.45}),
     satin: phy({color: '#1b1d21', roughness: 0.5, metalness: 0.55, roughnessMap: wear, clearcoat: 0.25, clearcoatRoughness: 0.45}),

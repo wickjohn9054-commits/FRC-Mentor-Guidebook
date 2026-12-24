@@ -154,10 +154,11 @@ function pdp2() {
   ports.push(port('in-', 'Battery stud −', 'neg', v(2.02, 1.09, -3.76), v(1, 0.05, 0), 'stud', {nm: {'-': 'gnd'}}));
   return {ports, slots};
 }
-const kraken = (r) => [
-  port('pwr', 'Power', 'pair', v(0, r * 0.45, 1.56), v(0, 0.35, 1), 'ringP', {sp: 0.62}),
-  port('can1', 'CAN in', 'can', v(-r * 0.5, -r * 0.38, 1.56), v(0, 0, 1), 'ringC', {nm: {H: 'H', L: 'L'}, sp: 0.22}),
-  port('can2', 'CAN out', 'can', v(r * 0.5, -r * 0.38, 1.56), v(0, 0, 1), 'ringC', {nm: {H: 'H', L: 'L'}, sp: 0.22}),
+// Two studs and two CAN screws. CAN in and CAN out share the screws, which is how a daisy chain is made
+const kraken = ([px, py, pz], [cx, cy, cz]) => [
+  port('pwr', 'Power', 'pair', v(0, py, pz - 1.26), v(0, -0.5, 1), 'ringP', {sp: px * 2, ax: v(-1, 0, 0)}),
+  port('can1', 'CAN in', 'can', v(0, cy, cz - 1.27), v(-0.4, -0.5, 1), 'ringC', {nm: {H: 'H', L: 'L'}, sp: cx * 2, mk: v(-0.62, -0.2, 0.3)}),
+  port('can2', 'CAN out', 'can', v(0, cy, cz - 1.24), v(0.4, -0.5, 1), 'ringC', {nm: {H: 'H', L: 'L'}, sp: cx * 2, mk: v(0.62, -0.2, 0.3)}),
 ];
 
 const ctreSense = (I) => ({p: 'pwr.+', n: 'pwr.-', vmin: 6, vabs: 30, I, rev: 'burn', boot: 0.6});
@@ -421,10 +422,11 @@ export const PARTS = {
     cat: 'Motion',
     can: true,
     motor: {rpm: 6000, stallI: 366, stallT: 7.09, free: 2},
-    size: [2.36, 2.36, 2.96],
+    size: [2.36, 2.5, 2.96],
     r: 1.18,
+    keel: 1.3,
     axis: true,
-    ports: kraken(1.18),
+    ports: kraken([0.561, -0.5, 2.6], [0.256, -0.709, 2.49]),
     dev: {p: 'pwr.+', n: 'pwr.-', vmin: 4.5, vabs: 30, I: 0.25, rev: 'burn', boot: 0.6},
     about: 'Brushless motor with a Talon FX controller inside. 6,000 rpm free, 7.09 N·m and 366 A at stall.',
     tips: ['Use 10 or 12 AWG and a 40 A breaker.', 'Set stator and supply current limits in code. The breaker is a backup, not a limiter.'],
@@ -435,10 +437,11 @@ export const PARTS = {
     cat: 'Motion',
     can: true,
     motor: {rpm: 7758, stallI: 279, stallT: 4.11, free: 3},
-    size: [1.73, 1.73, 2.96],
+    size: [1.73, 1.87, 2.96],
     r: 0.865,
+    keel: 1.0,
     axis: true,
-    ports: kraken(0.865),
+    ports: kraken([0.468, -0.401, 2.63], [0.248, -0.639, 2.51]),
     dev: {p: 'pwr.+', n: 'pwr.-', vmin: 4.5, vabs: 30, I: 0.25, rev: 'burn', boot: 0.6},
     about: 'The smaller, lighter Kraken. 7,758 rpm free, 4.11 N·m and 279 A at stall. Common for steering, rollers and hoods.',
     tips: ['Same terminals and wire rules as the X60.', 'Less thermal mass, so it overheats sooner when stalled.'],

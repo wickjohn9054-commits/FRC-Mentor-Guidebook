@@ -426,8 +426,9 @@ export class View {
       o = p.o,
       g = b.group,
       pos = o.pos || [0, 0, 0];
-    g.position.set(pos[0], o.structure || o.on || !p.def.axis ? pos[1] : p.def.r + 0.02, pos[2]);
+    g.position.set(pos[0], o.structure || o.on || !p.def.axis ? pos[1] : p.def.keel + 0.02, pos[2]);
     if (o.rot) g.rotation.set(...o.rot);
+    if (b.shaft && (o.structure || o.on)) b.shaft.scale.z = 0.5; // cut to length inside a mechanism
     const par = o.on && this.mv.find((x) => x.m.id === o.on)?.node;
     (par || this.root).add(g);
     g.userData.part = p.id;
@@ -670,6 +671,8 @@ export class View {
       e1 = E.pos.clone().addScaledVector(E.dir, 0.35),
       e2 = E.pos.clone().addScaledVector(E.dir, out(flip ? w.a : w.b)),
       pts = [S.pos, s1, s2];
+    // A lead that points down stops at the surface below it
+    for (const p of [s1, s2, e1, e2]) p.y = Math.max(p.y, Math.min(S.pos.y, E.pos.y, this.ground(p.x, p.z) + od * 0.7));
     const same = [w.a.p, w.b.p].every((p) => this.sim.parts.get(p).o.on),
       D = Math.hypot(e2.x - s2.x, e2.z - s2.z),
       sag = {tight: 0.03, normal: 0.2, loop: 0.36}[w.slack] ?? 0.2;
@@ -805,7 +808,10 @@ export class View {
             rec.g.add(e);
           }
           e.position.copy(pos);
-          e.quaternion.setFromUnitVectors(new V3(0, 0, 1), P.dir);
+          // A crimped ring turns on its screw until the barrel lines up with the wire
+          const o = Math.max(1, Math.round(n * Math.min(0.4, 0.55 / len))),
+            dir = /^ring/.test(P.q.conn) ? pts[k ? n - o : o].clone().sub(pos).normalize() : P.dir;
+          e.quaternion.setFromUnitVectors(new V3(0, 0, 1), dir);
         });
     });
   }

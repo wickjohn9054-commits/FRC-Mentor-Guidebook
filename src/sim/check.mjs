@@ -1,6 +1,7 @@
 // Checks the simulator without a browser. Run: npm run check:sim
 import {Sim, inspect} from './engine.js';
 import * as S from './scenes.js';
+import {PARTS} from './parts.js';
 
 const run = (s, seconds) => {
   for (let i = 0; i < seconds / 0.02; i++) {
@@ -28,7 +29,7 @@ const check = (name, ok, detail = '') => {
 for (const pd of ['pdh', 'pdp', 'pdp2'])
   for (const ctrl of ['systemcore', 'roborio'])
     for (const id of Object.keys(S.SCENES)) {
-      if (id === 'sandbox') continue;
+      if (id === 'sandbox' || S.SCENES[id].guide) continue;
       const s = new Sim(),
         scene = S.load(s, id, {pd, ctrl}),
         name = `${id} (${pd}, ${ctrl})`;
@@ -58,6 +59,57 @@ for (const pd of ['pdh', 'pdp', 'pdp2'])
       check(name, !issues.length, issues.join('; '));
       check(name, !s.events.length, s.events.map((e) => e.title).join('; '));
     }
+
+// Every camera choice must wire up, power up and send pictures
+for (const cam of Object.keys(S.CAMS))
+  for (const id of ['vision', 'turret'])
+    for (const ncam of [2, 4]) {
+      const s = new Sim(),
+        scene = S.load(s, id, {cam, ncam}),
+        name = `${id} with ${cam} x${ncam}`;
+      S.autoAll(s, scene);
+      s.parts.get('main').st.lever = true;
+      run(s, 12);
+      const cams = [...s.parts.values()].filter((p) => p.def.cam);
+      check(
+        name,
+        cams.length && cams.every((p) => p.st.on && (p.def.dev || p.st.gbps >= p.def.gbps)),
+        'has a camera off or on a slow cable',
+      );
+      const issues = inspect(s).map((i) => i.title);
+      check(name, !issues.length, issues.join('; '));
+    }
+// Cable types must change what the camera and the inspector see
+{
+  const s = new Sim();
+  S.autoAll(s, S.load(s, 'vision', {cam: 'thrifty', ncam: 2}));
+  s.parts.get('main').st.lever = true;
+  const w = s.wiresAt('c1', 'usb')[0],
+    cam = s.parts.get('c1').st,
+    says = (t) => inspect(s).some((i) => i.title.includes(t)),
+    use = (k) => {
+      w.kind = k;
+      s.topo = true;
+      run(s, 0.1);
+    };
+  run(s, 12);
+  check('ThriftyCam', w.kind === 'lock3' && cam.gbps === 5, 'should get its USB 3.0 cable');
+  use('usb2');
+  check('USB 2.0 cable', cam.usbOk && cam.gbps < 1 && says('full frame rate') && says('nothing locks'), 'should slow a USB 3.0 camera');
+  use('charge');
+  check('Charge-only cable', cam.on && !cam.usbOk && says('only charges'), 'should light the camera without data');
+  check('USB-C port', s.kinds('usb', {p: 'c1', port: 'usb'}, {p: 'jet', port: 'typec'})[0] === 'lockc', 'should want a C to C cable');
+  const e = s.wiresAt('rc', 'eth')[0];
+  e.kind = 'solid';
+  check('Solid-core Ethernet', says('solid-core'), 'should be flagged');
+}
+// Every question in the cable lesson points at real samples
+for (const st of S.load(new Sim(), 'cables').steps)
+  check(
+    st.t,
+    st.find.every((id) => PARTS[id]?.sample),
+    'names a missing sample',
+  );
 
 // Every swerve module must wire up, and the sticks must send the robot the right way
 for (const module of ['mk4i', 'mk4n', 'mk5i', 'mk5n'])

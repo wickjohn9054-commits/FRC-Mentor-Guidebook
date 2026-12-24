@@ -9,9 +9,10 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {workshopMap} from './env.js';
 import {ScenePass, gradeShader} from './fx.js';
 import {Inspector} from './inspect.js';
-import {buildPart, fuseMesh, endMesh, materials, Kit} from './models.js';
+import {buildPart, fuseMesh, materials, Kit} from './models.js';
+import {endMesh} from './plugs.js';
 import {MECH, buildFrame} from './mechs.js';
-import {AWG, CABLES, WIRE_TYPES} from './data.js';
+import {CABLE_KINDS, WIRE_TYPES, wireLook} from './data.js';
 
 const ENV = 0.95;
 const V3 = THREE.Vector3,
@@ -91,6 +92,7 @@ function ledColor(type, key, i, t, f) {
   if (type === 'limelight')
     return key === 'boot' ? (i === 3 && sq(2) ? COL.g : 0) : Math.floor(Math.abs(((t * 4) % 12) - 6)) === i ? COL.g : 0;
   if (key === 'boot') return sq(3) ? COL.g : 0;
+  if (key === 'nodata') return sq(1) ? COL.o : 0;
   if (type === 'beamRx') return f.sees ? COL.o : COL.g;
   return COL.g;
 }
@@ -657,7 +659,7 @@ export class View {
   route(w, rec) {
     const A = this.portWorld(w.a),
       B = this.portWorld(w.b),
-      od = w.cable === 'eth' ? 0.2 : w.cable === 'usb' ? 0.18 : AWG[w.awg].od,
+      od = wireLook(w).od,
       lane = ((parseInt(w.id.replace(/\D/g, ''), 10) || 1) % 7) - 3,
       X = this.sim
         .crosses(w)
@@ -729,10 +731,11 @@ export class View {
       n = clamp(Math.round(len * (w.cable === 'can' ? 6 : 4)), 28, w.cable === 'can' ? 190 : 130);
     w.len = len / 12 + (w.slack === 'loop' ? 0.8 : 0.3);
     rec.curve = c;
-    const cs = CABLES[w.cable].colors,
+    const look = wireLook(w),
+      cs = look.colors,
       base = soften(c.getSpacedPoints(n)),
       up = new V3(0, 1, 0),
-      od = w.cable === 'eth' ? 0.2 : w.cable === 'usb' ? 0.18 : AWG[w.awg].od,
+      od = look.od,
       map = this.sim.pinMap(w),
       cut = !!rec.cut;
     cs.forEach((_, i) => {
@@ -755,7 +758,7 @@ export class View {
         let ox = 0,
           oy = 0;
         if (cs.length > 1) {
-          const th = (w.cable === 'can' ? d * 5.2 : cs.length === 3 ? 0.4 : 0) + (i / cs.length) * Math.PI * 2;
+          const th = (w.cable === 'can' && !look.flat ? d * 5.2 : cs.length === 3 ? 0.4 : 0) + (i / cs.length) * Math.PI * 2;
           ox = Math.cos(th) * od * 0.54;
           oy = Math.sin(th) * od * 0.54;
         }
@@ -807,7 +810,7 @@ export class View {
             key = i * 2 + k;
           let e = rec.e[key];
           if (!e) {
-            e = rec.e[key] = endMesh(P.q.conn, w.awg, cs[i]);
+            e = rec.e[key] = endMesh(P.q.conn, w.awg, cs[i], CABLE_KINDS[w.cable]?.[w.kind]);
             e.traverse((x) => {
               if (x.isMesh) {
                 x.userData.wire = w.id;
@@ -825,7 +828,7 @@ export class View {
     });
   }
   sig(w) {
-    return [w.a.p, w.a.port, w.b.p, w.b.port, w.cable, w.awg, w.ins, w.swap, w.slack].join('|');
+    return [w.a.p, w.a.port, w.b.p, w.b.port, w.cable, w.kind, w.awg, w.ins, w.swap, w.slack].join('|');
   }
   syncWires() {
     this.obs = this.gc = null;

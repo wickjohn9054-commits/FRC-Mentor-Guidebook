@@ -6,6 +6,8 @@ const CTRE = 'https://store.ctr-electronics.com/products/',
   SDS = 'https://www.swervedrivespecialties.com/products/',
   YT = 'https://www.youtube.com/watch?v=';
 
+const TB = 'https://www.thethriftybot.com/products/',
+  cable = (page) => ({from: 'store photos', page: TB + page});
 const kraken = (n, wcp, video) => ({
   from: 'official CAD, drawing and store photos',
   page: CTRE + 'kraken-x' + n,
@@ -106,9 +108,15 @@ export const REAL_LINKS = {
     cad: 'https://downloads.limelightvision.io/cad/LIMELIGHT4CAD_STEP.stp',
     video: YT + 'QXU7Co__Xdc',
   },
+  thriftiest: {
+    from: 'store photos and listed bolt pattern',
+    page: TB + 'thriftiest-cam',
+    manual: 'https://docs.thethriftybot.com/thriftiest-cam/',
+    cad: 'https://cad.onshape.com/documents/0e12bfffe6d330ffbeb7fa18/w/2a1bb2449fca6b50cf9e6a39/e/667e6084cdb4b90802e59bb9',
+  },
   thrifty: {
     from: 'store photos',
-    page: 'https://thethriftybot.com/products/thriftycam',
+    page: TB + 'thriftycam',
     manual: 'https://docs.thethriftybot.com/thriftycam',
   },
   jetson: {
@@ -119,6 +127,20 @@ export const REAL_LINKS = {
   mk4n: {from: 'layout drawing, assembly guide and store photos', page: SDS + 'mk4n-swerve-module'},
   mk5i: {from: 'layout drawing and store photos', page: SDS + 'mk5i-swerve-module', video: YT + 'iAqVKeCJY5Y'},
   mk5n: {from: 'layout drawing and store photos', page: SDS + 'mk5n-swerve-module', video: YT + 's0kIQSpX38E'},
+  s_bond: cable('50-feet-bonded-12-awg-flexible-silicone-jacketed-wire'),
+  s_can: cable('25-feet-bonded-22-awg-flexible-silicone-jacketed-wire'),
+  s_canfd: cable('thrifty-can-wire-2-0'),
+  s_sig: cable('3-wire-cable-1-meter-long'),
+  s_rib: cable('qty5-ribbon-cable'),
+  s_lock2: {page: TB + 'thriftiest-cam'},
+  s_lock3: cable('locking-usb-3-0-a-to-c-type-cable'),
+  s_lockc: cable('locking-usb-3-1-c-type-cable'),
+  s_usb2: cable('thrifty-usb-2-0-cable'),
+  s_led: {page: TB + 'lumyn-labs-connectorx-led-cable'},
+  s_poe: {
+    page: 'https://www.revrobotics.com/rev-11-1210/',
+    manual: 'https://docs.revrobotics.com/ion-control-system/accessories/poe-injector-cable',
+  },
 };
 
 export const LINK_NAMES = {page: 'Product page', manual: 'Manual', drawing: 'Drawing', cad: 'CAD', video: 'Video'};

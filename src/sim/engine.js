@@ -1,6 +1,6 @@
 // Electrical, thermal and CAN simulation. Pure JS: no DOM, no three.js.
 // Nodal analysis (Norton form) each step, then wire heating, breaker/fuse overload, devices, motors and CAN.
-import {AWG, WIRE_TYPES, FAMILIES, CONN, CABLES, fuseName, minGauge} from './data.js';
+import {AWG, WIRE_TYPES, FAMILIES, CONN, CABLES, CABLE_KINDS, fuseName, minGauge} from './data.js';
 import {PARTS} from './parts.js';
 
 const AMB = 25;
@@ -116,7 +116,7 @@ export class Sim {
       has = (k) => ks.includes(k);
     if (has('eth')) return ks[0] === ks[1] ? {cable: 'eth'} : {error: 'An RJ45 plug only fits an Ethernet port.'};
     if (has('usbh') || has('usbd'))
-      return has('usbh') && has('usbd') ? {cable: 'usb'} : {error: 'A USB cable runs from a USB-A host port to a USB-C device.'};
+      return has('usbh') && has('usbd') ? {cable: 'usb'} : {error: 'A USB cable runs from a computer’s USB port to a device.'};
     if (has('pos') || has('neg')) return {cable: has('neg') ? 'black' : 'red', awg: 6};
     if (has('sig')) return {cable: 'sig', awg: 22};
     if (ks[0] === 'led' && ks[1] === 'led') return {cable: 'led', awg: 18};
@@ -155,11 +155,24 @@ export class Sim {
     const p = this.parts.get(r.p);
     return p ? `${p.name} ${this.port(r)?.label || r.port}` : r.p;
   }
+  // Kinds of USB, Ethernet or CAN cable that fit these two ends, the natural choice first
+  kinds(cable, a, b) {
+    const K = CABLE_KINDS[cable];
+    if (!K) return [];
+    if (cable !== 'usb') return Object.keys(K);
+    const q = [a, b].map((r) => this.port(r)),
+      i = q[0].kind === 'usbh' ? 0 : 1,
+      dev = this.parts.get([a, b][1 - i].p).def,
+      fit = Object.keys(K).filter((k) => K[k].ends[0] === q[i].conn),
+      best = fit.includes(dev.usbKind) ? dev.usbKind : q[i].conn === 'usbc' ? 'lockc' : 'usb2';
+    return [best, ...fit.filter((k) => k !== best)];
+  }
   addWire(a, b, o = {}) {
     const s = this.suggest(a, b);
     if (s.error) return null;
     const cable = o.cable || s.cable,
       awg = o.awg || CABLES[cable].awg || s.awg || 22,
+      kinds = this.kinds(cable, a, b),
       id = o.id || 'w' + this.uid++;
     const w = {
       id,
@@ -168,6 +181,7 @@ export class Sim {
       cable,
       awg,
       ins: o.ins || 'pvc',
+      kind: kinds.includes(o.kind) ? o.kind : kinds[0],
       swap: !!o.swap,
       slack: o.slack || 'normal',
       len: o.len || 1.5,
@@ -603,7 +617,7 @@ export class Sim {
       else s.T += (AMB - s.T) * dt * 0.05;
       return;
     }
-    if (d.usbPowered && !s.usbOk && !d.dev) {
+    if (d.usbPowered && !s.usbV && !d.dev) {
       s.on = false;
       return;
     }
@@ -832,7 +846,8 @@ export class Sim {
   links() {
     for (const p of this.parts.values()) {
       p.st.host = 0;
-      p.st.usbOk = false;
+      p.st.usbOk = p.st.usbV = false;
+      p.st.gbps = 0;
       p.st.link = false;
     }
     for (const w of this.wires.values()) {
@@ -842,8 +857,11 @@ export class Sim {
       if (w.cable === 'usb') {
         const [h, d] = this.port(w.a).kind === 'usbh' ? [A, B] : [B, A];
         if (h.st.on && h.st.alive) {
+          const host = this.port(h === A ? w.a : w.b).gbps ?? 10;
           h.st.host++;
-          d.st.usbOk = true;
+          d.st.usbV = true;
+          d.st.gbps = Math.min(CABLE_KINDS.usb[w.kind].gbps, host);
+          d.st.usbOk = d.st.gbps > 0;
           if (!d.def.dev) d.st.on = true;
         }
       }
@@ -1054,7 +1072,8 @@ export class Sim {
     for (const w of this.wires.values())
       if (!w.st.cut)
         for (const m of this.crosses(w)) {
-          const lim = m.snapAt?.[w.slack];
+          // Stiff cable has no give, so it acts like one with no slack
+          const lim = m.snapAt?.[CABLE_KINDS[w.cable]?.[w.kind]?.stiff ? 'tight' : w.slack];
           if (lim && Math.abs(m.pos) > lim) {
             this.snap(w);
             this.topo = true;
@@ -1173,6 +1192,7 @@ export class Sim {
       else if (p.type === 'candi') k = !s.on ? 'off' : s.canOk ? 'good' : 'nocan';
       else if (p.type === 'candle') k = !s.on ? 'off' : !s.canOk ? 'nocan1' : this.enabled ? 'good1' : 'dis1';
       else if (p.type === 'canivore') k = !s.on ? 'off' : s.usbOk ? 'good' : 'dbl';
+      else if (d.cam && d.usbPowered) k = !s.on ? 'off' : s.usbOk ? 'on' : 'nodata';
       else if (p.type === 'pdh') k = !s.on ? 'off' : s.canOk ? 'green' : 'blue';
       else if (d.ctrl) k = s.V < d.dev.vmin ? 'off' : !s.on ? 'boot' : this.enabled ? 'en' : 'disabled';
       else if (d.dev) k = s.V < d.dev.vmin ? 'off' : !s.on ? 'boot' : 'on';
@@ -1280,6 +1300,7 @@ export class Sim {
         cable: w.cable,
         awg: w.awg,
         ins: w.ins,
+        kind: w.kind,
         swap: w.swap,
         slack: w.slack,
         loose: w.loose,
@@ -1386,6 +1407,27 @@ export function inspect(sim) {
       ks = [A.kind, B.kind];
     if (ks.includes('can') && ks.some((k) => ['pair', 'pos', 'neg', 'led'].includes(k)))
       add('bad', `${sim.wname(w)}: power joined to CAN`, 'Yellow and green only go to other CAN terminals.', w.id);
+    const ck = CABLE_KINDS[w.cable]?.[w.kind];
+    if (ck) {
+      const cam = [w.a, w.b].map((r) => sim.parts.get(r.p)).find((p) => p.def.cam && p.def.usbPowered);
+      if (w.cable === 'usb' && !ck.gbps) add('bad', `${sim.wname(w)}: this cable only charges`, 'Use a USB cable that carries data.', w.id);
+      else if (cam?.def.gbps > ck.gbps)
+        add(
+          'warn',
+          `${cam.name} needs USB 3.0 for full frame rate`,
+          'Use a USB 3.0 cable, which has a blue tongue in the USB-A plug.',
+          w.id,
+        );
+      if (cam && !ck.lock)
+        add('warn', `${sim.wname(w)}: nothing locks the USB-C plug`, 'Use the locking cable that comes with the camera.', w.id);
+      if (ck.flat) add('warn', `${sim.wname(w)}: the pair is not twisted`, 'Use twisted CAN wire so motor noise cancels out.', w.id);
+      if (w.cable === 'eth' && ck.gbps < 1)
+        add('warn', `${sim.wname(w)}: only 100 Mbps`, 'Use Cat5e or better with all eight wires.', w.id);
+      if (w.kind === 'solid')
+        add('warn', `${sim.wname(w)}: solid-core cable cracks when it shakes`, 'Use a stranded patch cable on a robot.', w.id);
+      else if (ck.stiff && sim.crosses(w).length)
+        add('warn', `${sim.wname(w)}: too stiff for a moving joint`, 'Use a slim or Cat5e patch cable here.', w.id);
+    }
     if (sim.crosses(w).some((m) => w.slack === 'tight' || (m.needLoop && w.slack !== 'loop')))
       add('warn', `${sim.wname(w)}: not enough slack across a moving joint`, 'Set its slack to “Service loop”.', w.id);
     const bat = [w.a, w.b].find((r) => sim.parts.get(r.p).type === 'battery' && r.port === '+');

@@ -13,9 +13,10 @@ export const AWG = {
   20: {r: 0.01015, amp: 11, d: 0.032, od: 0.078},
   22: {r: 0.01614, amp: 7, d: 0.025, od: 0.066},
   24: {r: 0.02567, amp: 3.5, d: 0.02, od: 0.056},
+  26: {r: 0.0408, amp: 2.2, d: 0.0159, od: 0.05},
   28: {r: 0.0649, amp: 1.4, d: 0.0126, od: 0.045},
 };
-export const GAUGES = [4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24];
+export const GAUGES = [4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28];
 
 // Insulation and conductor types. Temperatures in °C.
 export const WIRE_TYPES = {
@@ -27,6 +28,22 @@ export const WIRE_TYPES = {
     fail: 330,
     k: 1,
     note: 'Very flexible, so it suits moving joints. Survives far more heat than PVC.',
+  },
+  etfe: {
+    name: 'ETFE, tinned copper',
+    soft: 150,
+    smoke: 230,
+    fail: 265,
+    k: 1,
+    note: 'Thin, tough, slippery jacket rated to 150 °C. Lighter than PVC and hard to nick, but stiffer than silicone.',
+  },
+  xlpe: {
+    name: 'Cross-linked (XLPE), copper',
+    soft: 125,
+    smoke: 200,
+    fail: 280,
+    k: 1,
+    note: 'The usual car wire (GXL, TXL). Rated to 125 °C, and it chars instead of melting.',
   },
   cca: {
     name: 'PVC, copper-clad aluminium',
@@ -201,6 +218,143 @@ export const CABLES = {
   led: {name: '3-wire LED lead', colors: ['#c8201c', '#17181b', '#2f9e55'], kind: 'power', awg: 18},
   eth: {name: 'Ethernet cable', colors: ['#2673d9'], kind: 'data'},
   usb: {name: 'USB cable', colors: ['#24272e'], kind: 'data'},
+};
+
+// Choices inside one cable family. ends = [controller end, device end]; gbps 0 means it carries power only.
+export const CABLE_KINDS = {
+  usb: {
+    lock2: {
+      name: 'Locking USB 2.0, A to C',
+      ends: ['usba', 'usbc'],
+      gbps: 0.48,
+      lock: true,
+      od: 0.15,
+      color: '#17191c',
+      note: 'Comes with the Thriftiest Cam. Two small thumb screws hold the USB-C plug in, and 480 Mbps is all that camera needs.',
+    },
+    lock3: {
+      name: 'Locking USB 3.0, A to C',
+      ends: ['usba', 'usbc'],
+      gbps: 5,
+      lock: true,
+      od: 0.19,
+      color: '#141517',
+      note: 'Comes with the ThriftyCam. 5 Gbps, shielded, with two M2 thumb screws. The USB-A plug has a blue tongue.',
+    },
+    usb3: {
+      name: 'USB 3.0, A to C, no lock',
+      ends: ['usba', 'usbc'],
+      gbps: 5,
+      od: 0.18,
+      color: '#24272e',
+      note: 'Fast enough for any camera, but nothing holds the USB-C plug in. Add strain relief.',
+    },
+    usb2: {
+      name: 'USB 2.0, A to C, braided',
+      ends: ['usba', 'usbc'],
+      gbps: 0.48,
+      od: 0.16,
+      color: '#3a3f47',
+      note: 'Fine for setting up motor controllers and a CANivore. Too slow for a USB 3.0 camera at full frame rate.',
+    },
+    charge: {
+      name: 'Charge-only, A to C',
+      ends: ['usba', 'usbc'],
+      gbps: 0,
+      od: 0.12,
+      color: '#e9ebee',
+      note: 'Only the two power wires are inside. The device lights up but the computer never sees it.',
+    },
+    lockc: {
+      name: 'Locking USB 3.1, C to C',
+      ends: ['usbc', 'usbc'],
+      gbps: 10,
+      lock: true,
+      od: 0.19,
+      color: '#141517',
+      note: '10 Gbps with thumb screws. Made for a coprocessor with a USB-C data port.',
+    },
+    c2c: {
+      name: 'USB 2.0, C to C',
+      ends: ['usbc', 'usbc'],
+      gbps: 0.48,
+      od: 0.15,
+      color: '#3a3f47',
+      note: 'Looks the same as a fast USB-C cable. Check the speed printed on the packet.',
+    },
+  },
+  eth: {
+    cat5e: {
+      name: 'Cat5e patch cable',
+      gbps: 1,
+      od: 0.2,
+      color: '#2673d9',
+      note: 'Stranded and flexible. Carries 1 Gbps, which is all a robot needs.',
+    },
+    cat6: {
+      name: 'Cat6 patch cable',
+      gbps: 1,
+      od: 0.23,
+      color: '#7d858f',
+      note: 'Tighter twists than Cat5e. No faster on a robot, just a little thicker and stiffer.',
+    },
+    cat6a: {
+      name: 'Cat6A shielded cable',
+      gbps: 10,
+      od: 0.28,
+      color: '#1b1d21',
+      stiff: true,
+      metal: true,
+      note: 'Foil shield and metal plugs. Thick and stiff, so it pulls on small sockets and does not suit moving joints.',
+    },
+    slim: {
+      name: 'Slim Cat6 patch cable (28 AWG)',
+      gbps: 1,
+      od: 0.15,
+      color: '#e4e6e8',
+      note: 'Thin wires bend easily through a cable chain. Keep it short.',
+    },
+    solid: {
+      name: 'Solid-core cable (house wiring)',
+      gbps: 1,
+      od: 0.21,
+      color: '#cfc8b4',
+      stiff: true,
+      note: 'Made to sit still inside a wall. The single solid strands crack when a robot shakes or a joint moves.',
+    },
+    pair2: {
+      name: 'Old 2-pair cable',
+      gbps: 0.1,
+      od: 0.16,
+      color: '#3f9e5f',
+      note: 'Only four of the eight wires are inside, so it drops to 100 Mbps.',
+    },
+  },
+  can: {
+    pvc: {
+      name: 'Twisted pair, PVC, 22 AWG',
+      od: 0.066,
+      note: 'The usual CAN wire. Twisting the pair cancels electrical noise from the motors.',
+    },
+    etfe: {
+      name: 'Twisted pair, ETFE, 22 AWG',
+      od: 0.043,
+      colors: ['#e5c21a', '#0d6b53'],
+      note: 'Thin tough jacket with a twist made for CAN FD, such as Thrifty CAN Wire 2.0.',
+    },
+    flat: {
+      name: 'Untwisted pair',
+      od: 0.066,
+      flat: true,
+      note: 'Two loose wires pick up motor noise. It can work on the bench and then drop devices on the field.',
+    },
+  },
+};
+export const speed = (g) => (g ? (g < 1 ? `${Math.round(g * 1000)} Mbps` : `${g} Gbps`) : 'no data');
+// Outside diameter and colours of a wire as drawn
+export const wireLook = (w) => {
+  const k = CABLE_KINDS[w.cable]?.[w.kind];
+  return {od: k?.od || AWG[w.awg].od, colors: k?.colors || (k?.color ? [k.color] : CABLES[w.cable].colors), flat: k?.flat};
 };
 
 // Distance from the robot centre to the outer face of its frame rails

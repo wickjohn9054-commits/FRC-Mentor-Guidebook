@@ -1,10 +1,11 @@
 // Part bodies that are drawn from published dimensions. Parts matched to product photos are in real.js.
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import {fuseColor, FERRULE, AWG} from './data.js';
+import {fuseColor} from './data.js';
 import {M, Kit, rr, materials, print, flat, led, rj45, usba} from './kit.js';
 import {REAL} from './real.js';
 import {bigBreaker} from './ctre.js';
+import {SAMPLES} from './samples.js';
 export {Kit, materials};
 
 const HALF = Math.PI / 2;
@@ -78,7 +79,7 @@ export function buildPart(def) {
   materials();
   const k = new Kit(),
     out = {leds: [], slotLed: {}};
-  (REAL[def.type] || B[def.type])(k, out, def);
+  (REAL[def.type] || SAMPLES[def.type] || B[def.type])(k, out, def);
   out.group = k.done();
   out.group.traverse((m) => {
     if (m.isMesh && !m.userData.led) m.userData.mat0 = m.material;
@@ -145,50 +146,4 @@ export function fuseMesh(f, big) {
     fcache.set(key, k.done());
   }
   return fcache.get(key).clone();
-}
-
-// What sits on the end of a wire. Built pointing along +z out of the terminal.
-export function endMesh(conn, awg, color) {
-  const k = new Kit(),
-    od = AWG[awg]?.od || 0.2,
-    r = od / 2;
-  if (conn === 'rj45') {
-    k.box(0.42, 0.3, 0.6, M.clear, 0, 0, 0.1, 0.02);
-    k.box(0.36, 0.26, 0.5, M.white, 0, 0, 0.12, 0.02);
-    k.box(0.1, 0.05, 0.4, M.clear, 0, 0.18, 0.15, 0.01);
-    k.box(0.38, 0.32, 0.42, M.blue, 0, 0, 0.52, 0.08);
-  } else if (conn === 'usba') {
-    k.box(0.46, 0.17, 0.3, M.steel, 0, 0, 0.0, 0.02);
-    k.box(0.6, 0.3, 0.75, M.abs, 0, 0, 0.45, 0.07);
-  } else if (conn === 'usbc') {
-    k.box(0.3, 0.1, 0.2, M.steel, 0, 0, 0, 0.04);
-    k.box(0.78, 0.26, 0.42, M.abs, 0, 0, 0.27, 0.05);
-    k.box(0.4, 0.22, 0.4, M.abs, 0, 0, 0.62, 0.08);
-    // Thumb screws of a locking cable
-    for (const s of [-1, 1]) k.cyl(0.085, 0.3, M.steel, s * 0.3, 0, 0.6, 'z', 0.085, 14);
-  } else if (conn === 'barrel') {
-    k.cyl(0.11, 0.3, M.steel, 0, 0, 0, 'z');
-    k.cyl(0.17, 0.5, M.rubber, 0, 0, 0.35, 'z', 0.12);
-  } else if (conn === 'stud') {
-    k.ring(0.24, 0.06, M.copper, 0, 0, -0.02, 'y');
-    k.cyl(r * 1.25, 0.5, M.copper, 0, 0, 0.42, 'z', r * 1.2, 16);
-    k.cyl(r * 1.35, 0.35, new THREE.MeshStandardMaterial({color, roughness: 0.7}), 0, 0, 0.72, 'z', r * 1.3, 16);
-  } else if (conn === 'ringP' || conn === 'ringC') {
-    const q = conn === 'ringP' ? 0.12 : 0.075;
-    // Flat lug under the screw head, crimp barrel and a sleeve in the wire's colour
-    k.ring(q, q * 0.42, M.nickel, 0, 0, 0, 'y', 24);
-    k.box(q * 0.9, q * 0.3, q * 0.9, M.nickel, 0, 0, q * 1.5, 0.01);
-    k.cyl(r * 1.2, q * 2, M.nickel, 0, 0, q * 2.6, 'z', r * 1.15, 14);
-    k.cyl(r * 1.35, q * 2.2, new THREE.MeshStandardMaterial({color, roughness: 0.7}), 0, 0, q * 4.2, 'z', r * 1.25, 16);
-  } else if (conn === 'sl' || conn === 'microfit') k.box(0.12, 0.12, 0.4, M.chip, 0, 0, 0.12, 0.02);
-  else if (conn === 'lead') {
-    k.box(r * 3, r * 3, 0.34, M.chip, 0, 0, 0.1, 0.02);
-  } else if (conn === 'sb50') {
-    k.cyl(r * 1.05, 0.3, M.copper, 0, 0, 0, 'z', r, 16);
-  } else {
-    const c = FERRULE[awg];
-    if (c) k.cyl(r * 1.25, 0.22, new THREE.MeshStandardMaterial({color: c, roughness: 0.5}), 0, 0, 0.13, 'z', r * 1.05, 16);
-    k.cyl(Math.max(r * 0.55, 0.02), 0.16, M.steel, 0, 0, -0.02, 'z', r * 0.55, 12);
-  }
-  return k.done();
 }

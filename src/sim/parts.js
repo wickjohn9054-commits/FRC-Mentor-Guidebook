@@ -1,4 +1,5 @@
 // Component catalogue: size (inches), ports, fuse slots, electrical limits and teaching notes.
+import {SAMPLE_PARTS} from './cables.js';
 // Local axes: x right, y up, z towards the viewer. Flat parts sit on y = 0.
 const v = (x, y, z) => [x, y, z];
 const port = (id, label, kind, pos, dir, conn, o = {}) => ({id, label, kind, pos, dir, conn, ...o});
@@ -375,7 +376,7 @@ export const PARTS = {
           awg: [28, 20],
         }),
       ),
-      ...[0, 1].map((i) => port('usb' + i, `USB ${i}`, 'usbh', v(0.02, 1.3, -2.6 + i * 0.28), v(0, 1, -0.3), 'usba')),
+      ...[0, 1].map((i) => port('usb' + i, `USB ${i}`, 'usbh', v(0.02, 1.3, -2.6 + i * 0.28), v(0, 1, -0.3), 'usba', {gbps: 0.48})),
       port('eth', 'Ethernet', 'eth', v(0.68, 1.3, -2.46), v(0, 1, -0.4), 'rj45'),
     ],
     about:
@@ -585,15 +586,36 @@ export const PARTS = {
     about: 'Smart camera with its own processor. 5 to 26 V input, 12 W at most.',
     tips: ['Use a 5 A or 10 A fuse and 18 to 20 AWG wire.', 'It does not take PoE, so it always needs power wires as well as Ethernet.'],
   },
-  thrifty: {
-    name: 'Thrifty Cam',
-    short: 'Thrifty Cam',
+  thriftiest: {
+    name: 'Thriftiest Cam',
+    short: 'Thriftiest Cam',
     cat: 'Vision',
     cam: true,
     usbPowered: true,
+    usbKind: 'lock2',
+    gbps: 0.48,
+    size: [2.5, 3.25, 1.5],
+    ports: [port('usb', 'USB-C (2.0)', 'usbd', v(0, 1.63, 0.13), v(0, -1, 0), 'usbc', {gbps: 0.48})],
+    about:
+      'ThriftyBot’s low-cost black-and-white global-shutter camera for AprilTags. 1280 × 800 at up to 120 frames per second over USB 2.0, with a 95° lens. It has no processor, so a coprocessor must run PhotonVision.',
+    tips: [
+      'Any USB port on the coprocessor is fast enough, because the camera is USB 2.0.',
+      'Use the locking USB-C cable that comes in the box and do up both thumb screws.',
+      'Bolt it down with all four 10-32 holes, 1.75 × 1 in apart. A camera that moves gives wrong poses.',
+    ],
+  },
+  thrifty: {
+    name: 'ThriftyCam',
+    short: 'ThriftyCam',
+    cat: 'Vision',
+    cam: true,
+    usbPowered: true,
+    usbKind: 'lock3',
+    gbps: 5,
     size: [2.26, 1.6, 1.35],
     ports: [port('usb', 'USB-C', 'usbd', v(0, 0.32, -0.4), v(0, 0, -1), 'usbc')],
-    about: 'Mono global-shutter USB 3.0 camera for AprilTags. It has no processor, so a Jetson or Orange Pi must run PhotonVision.',
+    about:
+      'ThriftyBot’s bigger black-and-white global-shutter camera. 1600 × 1304 at 60 frames per second over USB 3.0, with an 80° lens. It has no processor, so a Jetson or Orange Pi must run PhotonVision.',
     tips: ['Plug it into a USB 3.0 port on the coprocessor.', 'Use the locking USB-C cable. Vibration unplugs ordinary ones.'],
   },
   jetson: {
@@ -608,11 +630,13 @@ export const PARTS = {
       ...[0, 1, 2, 3].map((i) =>
         port('usb' + i, `USB ${i}`, 'usbh', v(i % 2 ? -0.48 : 0.18, i < 2 ? 0.53 : 0.84, -1.55), v(0, 0, -1), 'usba'),
       ),
+      port('typec', 'USB-C (data only)', 'usbh', v(-1.68, 0.43, -1.55), v(0, 0, -1), 'usbc'),
     ],
     about: 'Coprocessor for multi-camera AprilTag tracking and neural networks. The DC jack accepts 9 to 20 V.',
     tips: [
       'A battery sags below 9 V under heavy driving, so a direct connection reboots it mid-match.',
       'Feed it from a boost converter and tie the barrel plug down.',
+      'The USB-C port carries data only. It cannot power the board.',
     ],
   },
   term: {
@@ -627,6 +651,7 @@ export const PARTS = {
     tips: ['Two good terminators read about 60 Ω with power off. One reads 120 Ω, three read 40 Ω.'],
   },
 };
+Object.assign(PARTS, SAMPLE_PARTS);
 for (const [k, d] of Object.entries(PARTS)) {
   d.type = k;
   d.short ||= d.name;

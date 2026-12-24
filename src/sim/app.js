@@ -3,11 +3,12 @@ import {Sim, inspect} from './engine.js';
 import {View} from './view.js';
 import {PARTS, CATS} from './parts.js';
 import {REAL_LINKS, LINK_NAMES} from './links.js';
-import {AWG, GAUGES, WIRE_TYPES, FUSES, FAMILIES, CONN, CABLES, MODULES, fuseName, fuseKey, minGauge} from './data.js';
+import {AWG, GAUGES, WIRE_TYPES, FUSES, FAMILIES, CONN, CABLES, CABLE_KINDS, MODULES, speed, fuseName, fuseKey, minGauge} from './data.js';
 import {
   SCENES,
   EXPERIMENTS,
   DEFAULT_OPT,
+  CAMS,
   load,
   allLinks,
   autoLink,
@@ -113,7 +114,7 @@ export function mount(host, {start} = {}) {
     drag = null,
     recT = 0;
   const opt = {...DEFAULT_OPT, ...(saved.opt || {})},
-    wo = {awg: null, ins: 'pvc', slack: 'normal', swap: false};
+    wo = {awg: null, ins: 'pvc', slack: 'normal', swap: false, kind: {}};
 
   // ── shell ───────────────────────────────────────────────────
   const root = h('div', {cls: 'fs'}, h('style', {}, css));
@@ -309,6 +310,11 @@ export function mount(host, {start} = {}) {
     if (!padEl.hidden) togglePad(false);
     closeUp(null);
     view.load(scene);
+    if (scene.guide && view.thermal) {
+      view.setThermal(false);
+      heat.hidden = true;
+    }
+    root.querySelector('.fs-read').style.visibility = scene.guide ? 'hidden' : '';
     setTool('look');
     tab = o.tab || (id === 'sandbox' ? 'part' : 'learn');
     driveBar();
@@ -408,48 +414,52 @@ export function mount(host, {start} = {}) {
     probe = null;
     meterTxt = null;
     tools.replaceChildren(
-      ...TOOLS.filter(([k]) => k !== 'move' || scene?.id === 'sandbox').map(([k, n]) =>
-        h('button', {cls: 'fs-tool', 'aria-pressed': String(tool === k), onclick: () => setTool(k)}, svg(I[k]), n),
-      ),
-      h(
-        'button',
-        {
-          cls: 'fs-tool',
-          'aria-pressed': String(view.thermal),
-          onclick: () => {
-            view.setThermal(!view.thermal);
-            heat.hidden = !view.thermal;
-            setTool(tool);
+      ...[
+        ...TOOLS.filter(([k]) => (scene?.guide ? k === 'look' : k !== 'move' || scene?.id === 'sandbox')).map(([k, n]) =>
+          h('button', {cls: 'fs-tool', 'aria-pressed': String(tool === k), onclick: () => setTool(k)}, svg(I[k]), n),
+        ),
+        !scene?.guide &&
+          h(
+            'button',
+            {
+              cls: 'fs-tool',
+              'aria-pressed': String(view.thermal),
+              onclick: () => {
+                view.setThermal(!view.thermal);
+                heat.hidden = !view.thermal;
+                setTool(tool);
+              },
+            },
+            svg(I.heat),
+            'Heat',
+          ),
+        !scene?.guide &&
+          h(
+            'button',
+            {
+              cls: 'fs-tool',
+              'aria-pressed': String(labels),
+              onclick: () => {
+                labels = !labels;
+                setTool(tool);
+              },
+            },
+            svg(I.tag),
+            'Labels',
+          ),
+        h(
+          'button',
+          {
+            cls: 'fs-tool',
+            onclick: () => {
+              select(null);
+              view.frameAll();
+            },
           },
-        },
-        svg(I.heat),
-        'Heat',
-      ),
-      h(
-        'button',
-        {
-          cls: 'fs-tool',
-          'aria-pressed': String(labels),
-          onclick: () => {
-            labels = !labels;
-            setTool(tool);
-          },
-        },
-        svg(I.tag),
-        'Labels',
-      ),
-      h(
-        'button',
-        {
-          cls: 'fs-tool',
-          onclick: () => {
-            select(null);
-            view.frameAll();
-          },
-        },
-        svg(I.fit),
-        'Fit',
-      ),
+          svg(I.fit),
+          'Fit',
+        ),
+      ].filter(Boolean),
     );
     marks();
     trayUi();
@@ -536,6 +546,22 @@ export function mount(host, {start} = {}) {
                   wo.ins = v;
                 },
                 'Wire type',
+              ),
+            ),
+          );
+        const fam = q.kind === 'eth' ? 'eth' : q.kind === 'can' ? 'can' : q.kind.startsWith('usb') ? 'usb' : null;
+        if (fam)
+          L.push(
+            h(
+              'div',
+              {cls: 'r'},
+              pick(
+                wo.kind[fam] || '',
+                [['', 'Suggested cable'], ...Object.entries(CABLE_KINDS[fam]).map(([k, t]) => [k, t.name])],
+                (v) => {
+                  wo.kind[fam] = v;
+                },
+                'Cable type',
               ),
             ),
           );
@@ -641,7 +667,18 @@ export function mount(host, {start} = {}) {
       say('That will not fit', err);
       return;
     }
-    const w = sim.addWire(from, ref, {awg: ['can', 'sig'].includes(s.cable) ? s.awg : awg, ins: wo.ins, slack: wo.slack});
+    const kind = wo.kind[s.cable];
+    if (kind && !sim.kinds(s.cable, from, ref).includes(kind)) {
+      snd.bad();
+      say('That will not fit', `The plugs on “${CABLE_KINDS[s.cable][kind].name}” do not match these two ports. Pick another cable type.`);
+      return;
+    }
+    const w = sim.addWire(from, ref, {
+      awg: ['can', 'sig'].includes(s.cable) ? s.awg : awg,
+      ins: wo.ins,
+      slack: wo.slack,
+      kind,
+    });
     from = null;
     snd.click();
     if (w) sel = {wire: w.id};
@@ -655,6 +692,20 @@ export function mount(host, {start} = {}) {
           `${sim.parts.get(slot[0]).name} ${slot[1].slice(1)} is empty, so this wire has no power yet. Tap its slot to choose one.`,
         );
     }
+  }
+  // Answer to a “find this cable” step. Returns true when the tap was used up by the question
+  function found(s, id) {
+    const ok = s.find.includes(id),
+      d = sim.parts.get(id).def;
+    if (!ok) {
+      snd.bad();
+      say(`Not that one: ${d.name}`, `${d.about} Try another one.`);
+      return;
+    }
+    flags.found = {...flags.found, [s.t]: true};
+    snd.click();
+    say(`Yes: ${d.name}`, s.yes);
+    changed();
   }
   function tap(x, y) {
     if (play) return;
@@ -685,6 +736,12 @@ export function mount(host, {start} = {}) {
     if (tool === 'meter') return;
     if (!p) {
       select(null);
+      return;
+    }
+    const q = tab === 'learn' && scene.steps?.[open];
+    if (q?.find && p.part && !stepDone(sim, q, flags)) {
+      view.select(p.part);
+      found(q, p.part);
       return;
     }
     select(p.slot ? {part: p.part, slot: p.slot} : p.wire ? {wire: p.wire} : {part: p.part});
@@ -750,7 +807,7 @@ export function mount(host, {start} = {}) {
   const key = (e) => {
     if (e.target.closest?.('input,select,textarea') || !root.isConnected || e.ctrlKey || e.metaKey || e.altKey) return;
     const k = {v: 'look', w: 'wire', x: 'cut', m: 'meter'}[e.key.toLowerCase()];
-    if (k) setTool(k);
+    if (k && (k === 'look' || !scene.guide)) setTool(k);
     else if (e.key === 'Escape') {
       if (view.ins) return closeUp(null);
       from = null;
@@ -1053,13 +1110,16 @@ export function mount(host, {start} = {}) {
     }
     const out = [h('h2', {}, S.name), h('p', {cls: 'fs-mu', style: 'margin-top:6px'}, S.blurb)];
     if (isSwerve()) out.push(moduleUi());
+    if (['vision', 'turret'].includes(scene.id)) out.push(camUi());
     if (all)
       out.push(
         h(
           'p',
           {},
           h('strong', {}, 'Lesson complete. '),
-          'Now try breaking it in Labs, or change the power hub in Setup and wire it again.',
+          scene.guide
+            ? 'Now pick your cables in the vision lesson, or try the wrong one and see what the Check tab says.'
+            : 'Now try breaking it in Labs, or change the power hub in Setup and wire it again.',
         ),
       );
     scene.steps.forEach((s, i) => {
@@ -1097,6 +1157,19 @@ export function mount(host, {start} = {}) {
               ),
             );
         }
+        if (s.find)
+          b.append(
+            h('p', {cls: 'fs-mu fs-sm'}, 'Tap the right cable on the board.'),
+            h(
+              'div',
+              {cls: 'fs-row'},
+              btn('Show me', () => {
+                view.focus(s.find[0]);
+                view.select(s.find[0]);
+                found(s, s.find[0]);
+              }),
+            ),
+          );
         if (s.act === 'inspect')
           b.append(
             h(
@@ -1182,7 +1255,7 @@ export function mount(host, {start} = {}) {
       s = sim.suggest(a, tt),
       bits = [];
     if (s.cable === 'pair' || s.cable === 'red' || s.cable === 'black' || s.cable === 'led') bits.push(`${l.awg || s.awg} AWG`);
-    else bits.push(CABLES[s.cable]?.name || '');
+    else bits.push(CABLE_KINDS[s.cable]?.[sim.kinds(s.cable, a, tt)[0]]?.name || CABLES[s.cable]?.name || '');
     if (l.fuse) bits.push(`${l.fuse} A protection`);
     return h(
       'li',
@@ -1252,6 +1325,19 @@ export function mount(host, {start} = {}) {
         !s.alive && h('p', {}, h('span', {cls: 'fs-s bad'}, 'This part ' + s.dead)),
         h('p', {style: 'margin-top:8px'}, d.about),
       ];
+    if (d.sample) {
+      out.push(kv(['Use it for', d.use], d.spec && d.spec));
+      if (d.tips) out.push(h('h3', {style: 'margin-top:14px'}, 'Remember'), tipList(d.tips));
+      out.push(
+        ...realPart(d.type),
+        h(
+          'div',
+          {cls: 'fs-row'},
+          btn('Look closely', () => closeUp({part: p.id}), 'p'),
+        ),
+      );
+      return out;
+    }
     out.push(
       kv(
         ['Voltage', Live(() => `${f1(p.st.V)} V`)],
@@ -1413,15 +1499,7 @@ export function mount(host, {start} = {}) {
         }),
       ),
     );
-    if (d.tips)
-      out.push(
-        h('h3', {style: 'margin-top:14px'}, 'Remember'),
-        h(
-          'ul',
-          {style: 'padding-left:18px;margin:6px 0'},
-          d.tips.map((t) => h('li', {}, t)),
-        ),
-      );
+    if (d.tips) out.push(h('h3', {style: 'margin-top:14px'}, 'Remember'), tipList(d.tips));
     out.push(...realPart(d.type));
     out.push(
       h(
@@ -1453,6 +1531,12 @@ export function mount(host, {start} = {}) {
     );
     return out;
   }
+  const tipList = (t) =>
+    h(
+      'ul',
+      {style: 'padding-left:18px;margin:6px 0'},
+      t.map((x) => h('li', {}, x)),
+    );
   function canTxt(p) {
     const s = p.st;
     if (!s.on) return 'no power';
@@ -1496,6 +1580,7 @@ export function mount(host, {start} = {}) {
 
   function wireUi(w) {
     const c = CABLES[w.cable],
+      ck = CABLE_KINDS[w.cable]?.[w.kind],
       pw = c.kind === 'power',
       ch = [w.a, w.b].map((r) => [sim.parts.get(r.p), sim.port(r)]).find(([, q]) => q.slot),
       fu = ch && ch[0].st.slots[ch[1].slot].fuse,
@@ -1528,6 +1613,8 @@ export function mount(host, {start} = {}) {
           ),
         ],
         fu && ['Protected by', fuseName(fu)],
+        ck && w.cable !== 'can' && ['Data speed', ck.gbps ? `Up to ${speed(ck.gbps)}` : 'None, power only'],
+        ck?.lock && ['Plug', 'Locked with thumb screws'],
       ),
       pw &&
         h(
@@ -1547,6 +1634,18 @@ export function mount(host, {start} = {}) {
           ),
         ),
       pw && h('p', {cls: 'fs-mu fs-sm'}, WIRE_TYPES[w.ins].note),
+      ck &&
+        h(
+          'div',
+          {cls: 'fs-row'},
+          pick(
+            w.kind,
+            sim.kinds(w.cable, w.a, w.b).map((k) => [k, CABLE_KINDS[w.cable][k].name]),
+            (v) => set('kind', v),
+            'Cable type',
+          ),
+        ),
+      ck && h('p', {cls: 'fs-mu fs-sm'}, ck.note),
       fu && minGauge(fu) < w.awg && h('p', {}, h('span', {cls: 'fs-s warn'}, `A ${fuseName(fu)} needs ${minGauge(fu)} AWG or thicker`)),
       h(
         'div',
@@ -1785,6 +1884,15 @@ export function mount(host, {start} = {}) {
   }
 
   function check() {
+    if (scene.guide)
+      return [
+        h('h2', {}, 'Nothing to inspect here'),
+        h(
+          'p',
+          {style: 'margin-top:8px'},
+          'This board only shows samples. In every other lesson, this tab checks your wiring and tells you what to fix.',
+        ),
+      ];
     if (lab?.faults)
       return [
         h('h2', {}, 'No inspector in the fault lab'),
@@ -1908,7 +2016,7 @@ export function mount(host, {start} = {}) {
     ];
   }
   function exp(e) {
-    go(e.scene, {lab: {exp: e}, opt: {pd: 'pdh', ctrl: 'systemcore'}});
+    go(e.scene, {lab: {exp: e}, opt: {pd: 'pdh', ctrl: 'systemcore', cam: 'thriftiest', ncam: 2}});
     autoAll(sim, scene);
     e.set(sim);
     for (const p of [...sim.parts.values()]) view.syncFuses(p);
@@ -2192,22 +2300,56 @@ export function mount(host, {start} = {}) {
     ];
   }
 
+  // Change a build option and keep the robot wired if it was
+  function rebuild(k, v) {
+    opt[k] = v;
+    store.set({opt});
+    const id = scene.id,
+      full = sim.wires.size > 0 && allLinks(scene).every((l) => linkState(sim, l).done);
+    go(id);
+    if (full) {
+      autoAll(sim, scene);
+      for (const p of sim.parts.values()) view.syncFuses(p);
+      changed();
+    }
+  }
+  function camUi() {
+    const row = (t, e) => h('label', {cls: 'fs-opt'}, h('span', {}, t), e),
+      tur = scene.id === 'turret',
+      cur = tur && opt.cam === 'mix' ? 'thriftiest' : opt.cam;
+    return h(
+      'div',
+      {cls: 'fs-mod'},
+      row(
+        'Camera',
+        pick(
+          cur,
+          Object.entries(CAMS)
+            .filter(([k]) => !tur || k !== 'mix')
+            .map(([k, c]) => [k, c.name]),
+          (v) => rebuild('cam', v),
+          'Camera',
+        ),
+      ),
+      !tur &&
+        cur !== 'limelight' &&
+        row(
+          'How many',
+          pick(
+            opt.ncam,
+            [2, 3, 4].map((n) => [n, `${n} USB cameras`]),
+            (v) => rebuild('ncam', +v),
+            'Number of USB cameras',
+          ),
+        ),
+      h('p', {cls: 'fs-mu fs-sm'}, CAMS[cur].note),
+    );
+  }
   // Swerve module, gearing and motor choices
   function moduleUi() {
     const m = MODULES[opt.module] || MODULES.mk5n,
       keys = Object.keys(m.drive),
-      set = (k, v) => {
-        opt[k] = v;
-        store.set({opt});
-        const wired = sim.wires.size > 0,
-          full = wired && allLinks(scene).every((l) => linkState(sim, l).done);
-        go('swerve');
-        if (full) {
-          autoAll(sim, scene);
-          for (const p of sim.parts.values()) view.syncFuses(p);
-          changed();
-        }
-      },
+      set = rebuild,
       ratio = m.drive[keys[opt.ratio]] || m.drive[keys[1]],
       rpm = PARTS[opt.dm].motor.rpm,
       row = (t, e) => h('label', {cls: 'fs-opt'}, h('span', {}, t), e);

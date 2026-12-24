@@ -1,11 +1,21 @@
 // Lessons, experiments and the fault lab. Each scene is a function of the chosen power hub and controller.
 import {inspect} from './engine.js';
 import {minGauge, MODULES, modulePlan} from './data.js';
+import {CABLE_SAMPLES, CABLE_QUIZ} from './cables.js';
 
 const R = Math.PI / 180;
 const up = [-90 * R, 0, 0]; // motor shaft pointing down
 const down = [90 * R, 0, 0]; // motor shaft pointing up, terminals underneath
-export const DEFAULT_OPT = {pd: 'pdh', ctrl: 'systemcore', module: 'mk5n', ratio: 1, dm: 'x60', sm: 'x44'};
+export const DEFAULT_OPT = {pd: 'pdh', ctrl: 'systemcore', module: 'mk5n', ratio: 1, dm: 'x60', sm: 'x44', cam: 'thriftiest', ncam: 2};
+
+// Camera choices for the vision and turret lessons
+export const CAMS = {
+  thriftiest: {name: 'Thriftiest Cam', port: 'any USB port', note: 'USB 2.0 camera. Needs a coprocessor such as the Jetson.'},
+  thrifty: {name: 'ThriftyCam', port: 'a USB 3.0 port', note: 'USB 3.0 camera with more pixels. Needs a coprocessor such as the Jetson.'},
+  limelight: {name: 'Limelight 4', note: 'Smart camera with its own processor. Needs power and Ethernet, but no Jetson.'},
+  mix: {name: 'Limelight 4 + Thriftiest Cams', port: 'any USB port', note: 'A smart camera plus USB cameras on a Jetson.'},
+};
+const usbCam = (o) => (o.cam === 'mix' ? 'thriftiest' : o.cam);
 
 // ── shared layout ─────────────────────────────────────────────
 function core(o, at = {}) {
@@ -95,6 +105,19 @@ export const SCENES = {
         ],
       };
     },
+  },
+  cables: {
+    name: 'Wires and cables',
+    group: 'Start',
+    mins: 10,
+    blurb: 'Every type of wire and cable on an FRC robot, side by side. Tap one to see what it is for.',
+    guide: true,
+    make: () => ({
+      board: [36, 29],
+      parts: Object.keys(CABLE_SAMPLES).map((id, i) => [id, id, {pos: [-14.5 + (i % 6) * 5.8, 0, -11.4 + Math.floor(i / 6) * 7]}]),
+      mechs: [],
+      steps: CABLE_QUIZ.map((q) => S(q.t, q.why, {find: q.find, yes: q.yes})),
+    }),
   },
   swerve: {
     name: 'Swerve drive',
@@ -286,8 +309,10 @@ export const SCENES = {
     name: 'Turret shooter',
     group: 'Mechanisms',
     mins: 20,
-    blurb: 'A rotating platform with a flywheel, hood motor and Limelight, fed through a cable wrap.',
+    blurb: 'A rotating platform with a flywheel, hood motor and camera, fed through a cable wrap.',
     make: (o) => {
+      const ll = o.cam === 'limelight',
+        cam = CAMS[ll ? 'limelight' : usbCam(o)].name;
       const can = canPlan(
         o,
         [
@@ -309,7 +334,13 @@ export const SCENES = {
           ['cancoder', 'enc', {name: 'Turret CANcoder', pos: [5.4, 0, 3.2], canId: 1}],
           ['x60', 'fly', {name: 'Flywheel X60', pos: [-3.3, 2.6, 0], rot: [0, -90 * R, 0], canId: 2, on: 'tur'}],
           ['x44', 'hood', {name: 'Hood X44', pos: [-1.2, 1.0, 3.3], rot: [0, 0, 0], canId: 3, on: 'tur'}],
-          ['limelight', 'll', {name: 'Limelight 4', pos: [0, 3.5, -2.4], rot: [0, Math.PI, 0], on: 'tur'}],
+          ...(ll
+            ? [['limelight', 'll', {name: 'Limelight 4', pos: [0, 3.5, -2.4], rot: [0, Math.PI, 0], on: 'tur'}]]
+            : [
+                [usbCam(o), 'll', {name: `Turret ${cam}`, pos: [0, 3.5, -2.4], rot: [0, Math.PI, 0], on: 'tur'}],
+                ['boost', 'bst', {name: '19 V boost', pos: [9.3, 0, -8.6]}],
+                ['jetson', 'jet', {name: 'Jetson Orin Nano', pos: [17, 0, -6.4], rot: [0, Math.PI, 0]}],
+              ]),
           ...can.parts,
         ],
         mechs: [
@@ -337,10 +368,24 @@ export const SCENES = {
           S('Turret motor and CANcoder', 'These sit on the fixed side, so their wires never move.', {
             links: [...motorPwr(['rot']), L('enc.pwr', 'PD.lo', {fuse: 10, awg: 22})],
           }),
+          ...(ll
+            ? []
+            : [
+                S(
+                  'Jetson on the fixed side',
+                  'Keep the heavy computer off the platform. It gets steady 19 V from a boost converter and talks to the robot over Ethernet.',
+                  {links: [L('bst.in', 'PD.hi', {fuse: 20, awg: 16}), L('bst.out', 'jet.pwr', {awg: 18}), L('jet.eth', 'radio.aux1')]},
+                ),
+              ]),
           S(
-            'Flywheel, hood and Limelight power',
-            'Everything on the platform twists as it turns. Bring the bundle up through the centre and set a service loop. Flexible silicone wire lasts longest here.',
-            {links: [...motorPwr(['fly', 'hood']), L('ll.pwr', 'PD.lo', {fuse: 10, awg: 18}), L('ll.eth', 'radio.aux1')]},
+            `Flywheel, hood and ${cam}`,
+            `Everything on the platform twists as it turns. Bring the bundle up through the centre and set a service loop. Flexible silicone wire lasts longest here.${ll ? '' : ' Only one USB cable has to cross to the camera.'}`,
+            {
+              links: [
+                ...motorPwr(['fly', 'hood']),
+                ...(ll ? [L('ll.pwr', 'PD.lo', {fuse: 10, awg: 18}), L('ll.eth', 'radio.aux1')] : [L('ll.usb', 'jet.usb0')]),
+              ],
+            },
           ),
           S('CAN chain', 'Fixed side on one bus, rotating side on another.', {links: can.links}),
           ...finish('Turn it both ways. Try a cable with normal slack afterwards and see what happens past 100°.'),
@@ -531,42 +576,64 @@ export const SCENES = {
     },
   },
   vision: {
-    name: 'Vision: Limelight, Jetson, Thrifty Cam',
+    name: 'Vision: cameras and Jetson',
     group: 'Systems',
     mins: 15,
-    blurb: 'A Limelight 4 next to a Jetson with two Thrifty Cams, powered so they survive battery sag.',
+    blurb: 'Wire the cameras that find AprilTags, powered so they survive battery sag. Pick your camera below.',
     make: (o) => {
-      const can = canPlan(o, [['m1']], [[1.8, 0, 8.6]]);
+      const can = canPlan(o, [['m1']], [[1.8, 0, 8.6]]),
+        ll = o.cam === 'limelight' || o.cam === 'mix',
+        jet = o.cam !== 'limelight',
+        C = CAMS[o.cam],
+        cam = CAMS[usbCam(o)].name,
+        // Two cameras sit in front of the Jetson. Any more go along the right-hand edge
+        spots = [
+          ['front left', [10.4, 0, 8.4]],
+          ['front right', [15.2, 0, 8.4]],
+          ['back left', [18.4, 0, 3.6], [0, 90 * R, 0]],
+          ['back right', [18.4, 0, -0.6], [0, 90 * R, 0]],
+        ].slice(0, jet ? +o.ncam || 2 : 0);
       return {
         board: [42, 22],
         parts: [
           ...core(o, {battery: [-15.5, 0, -5], breaker: [-11, 0, 3], pd: [-5.5, 0, 0], ctrl: [2, 0, -7], radio: [8, 0, -6.6]}),
           ['x60', 'm1', {name: 'Drive X60', pos: [1.8, 0, 3.6], canId: 1}],
-          ['limelight', 'll', {name: 'Limelight 4', pos: [16.5, 0, -6.5]}],
-          ['boost', 'bst', {name: '19 V boost', pos: [6.6, 0, 2]}],
-          ['jetson', 'jet', {name: 'Jetson Orin Nano', pos: [12.8, 0, 3]}],
-          ['thrifty', 'c1', {name: 'Thrifty Cam left', pos: [11, 0, 8.6]}],
-          ['thrifty', 'c2', {name: 'Thrifty Cam right', pos: [15.6, 0, 8.6]}],
+          ...(ll ? [['limelight', 'll', {name: 'Limelight 4', pos: [16.5, 0, -6.5]}]] : []),
+          ...(jet
+            ? [
+                ['boost', 'bst', {name: '19 V boost', pos: [6.6, 0, 2]}],
+                ['jetson', 'jet', {name: 'Jetson Orin Nano', pos: [12.8, 0, 3]}],
+              ]
+            : []),
+          ...spots.map(([n, pos, rot], i) => [usbCam(o), 'c' + (i + 1), {name: `${cam} ${n}`, pos, rot}]),
           ...can.parts,
         ],
         mechs: [],
         steps: [
           ...start(),
-          S(
-            'Limelight 4',
-            'It handles sag and voltage spikes on its own, so battery power is fine. It takes no PoE. Fit a 10 A fuse, and run Ethernet to a radio AUX port.',
-            {links: [L('ll.pwr', 'PD.lo', {fuse: 10, awg: 18}), L('ll.eth', 'radio.aux1')]},
-          ),
-          S(
-            'Jetson power through a boost converter',
-            'The Jetson needs 9 to 20 V. A hard launch can drag the battery below that, and a reboot costs most of a match. The converter holds 19 V steady.',
-            {links: [L('bst.in', 'PD.hi', {fuse: 20, awg: 16}), L('bst.out', 'jet.pwr', {awg: 18})]},
-          ),
-          S(
-            'Cameras and network',
-            'Each Thrifty Cam uses its own USB 3.0 port. The Jetson runs PhotonVision and sends poses to the controller over Ethernet.',
-            {links: [L('c1.usb', 'jet.usb0'), L('c2.usb', 'jet.usb1'), L('jet.eth', 'radio.aux2')]},
-          ),
+          ...(ll
+            ? [
+                S(
+                  'Limelight 4',
+                  'It handles sag and voltage spikes on its own, so battery power is fine. It takes no PoE. Fit a 10 A fuse, and run Ethernet to a radio AUX port.',
+                  {links: [L('ll.pwr', 'PD.lo', {fuse: 10, awg: 18}), L('ll.eth', 'radio.aux1')]},
+                ),
+              ]
+            : []),
+          ...(jet
+            ? [
+                S(
+                  'Jetson power through a boost converter',
+                  'The Jetson needs 9 to 20 V. A hard launch can drag the battery below that, and a reboot costs most of a match. The converter holds 19 V steady.',
+                  {links: [L('bst.in', 'PD.hi', {fuse: 20, awg: 16}), L('bst.out', 'jet.pwr', {awg: 18})]},
+                ),
+                S(
+                  `${cam}s and network`,
+                  `Give each camera its own USB cable to ${C.port} on the Jetson, and do up the thumb screws. The Jetson runs PhotonVision and sends poses to the controller over Ethernet.`,
+                  {links: [...spots.map((_, i) => L(`c${i + 1}.usb`, 'jet.usb' + i)), L('jet.eth', 'radio.aux2')]},
+                ),
+              ]
+            : []),
           S('One drive motor', 'We add this so you can load the battery and watch the vision system ride through it.', {
             links: [...motorPwr(['m1']), ...can.links],
           }),
@@ -695,11 +762,12 @@ export function load(sim, id, opt) {
   const sc = SCENES[id],
     o = {...DEFAULT_OPT, ...opt};
   if (sc.ctrl) o.ctrl = sc.ctrl;
+  if (!CAMS[o.cam]) o.cam = DEFAULT_OPT.cam;
   const d = sc.make(o);
   sim.reset();
   for (const [type, pid, po] of d.parts) sim.addPart(type, pid, po);
   sim.mechs = d.mechs.map((m) => ({pos: 0, vel: 0, ...m}));
-  return {id, opt: o, ...d};
+  return {id, opt: o, guide: !!sc.guide, ...d};
 }
 const ref = (s) => {
   const i = s.indexOf('.');
@@ -792,6 +860,7 @@ export function autoLink(sim, l) {
 export const allLinks = (scene) => scene.steps.flatMap((s) => s.links);
 export const autoAll = (sim, scene) => allLinks(scene).forEach((l) => autoLink(sim, l));
 export function stepDone(sim, st, flags) {
+  if (st.find) return !!flags.found?.[st.t];
   if (st.act)
     return st.act === 'inspect'
       ? !!flags.inspected && !inspect(sim).some((i) => i.sev === 'bad' || i.sev === 'todo')

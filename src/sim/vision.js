@@ -1,4 +1,4 @@
-// Cameras, redrawn from the maker's drawing and CAD (Limelight 4) and from product photos (Thrifty Cam)
+// Cameras, redrawn from the maker's drawing and CAD (Limelight 4) and from product photos (Thriftiest Cam, ThriftyCam)
 import * as THREE from 'three';
 import {M, rr, print, led, weid, rj45} from './kit.js';
 
@@ -201,4 +201,176 @@ function thrifty(k, out) {
   k.g.add(l);
 }
 
-export const VISION = {limelight, thrifty};
+// Moulded case: a chamfered plate with four 10-32 holes on 1.75 × 1 in, rising to an oval hood around the lens
+function thriftiest(k) {
+  const cy = 2.45,
+    W = 2.28,
+    H = 1.54,
+    c = 0.24,
+    plate = (g) => {
+      const w = W / 2 - g,
+        h = H / 2 - g,
+        q = c - g * 0.4;
+      return [
+        [w - q, -h],
+        [w, -h + q],
+        [w, h - q],
+        [w - q, h],
+        [-w + q, h],
+        [-w, h - q],
+        [-w, -h + q],
+        [-w + q, -h],
+      ];
+    },
+    H4 = [
+      [0.875, 0.5],
+      [-0.875, 0.5],
+      [-0.875, -0.5],
+      [0.875, -0.5],
+    ],
+    holes = () => H4.map(([x, y]) => [x, y, 0.1]);
+  k.ext(plate(0), 0.115, M.jet, 0, cy, 0, {b: 0.02, holes: holes()});
+  k.ext(plate(0.012), 0.02, M.hole, 0, cy, 0.112, {b: 0, holes: holes()});
+  k.ext(plate(0), 0.13, M.jet, 0, cy, 0.128, {b: 0.022, holes: holes()});
+  // Hood: rings of points from the plate up to an oval, with a round pocket cut in at each screw
+  const N = 144,
+    L = 16,
+    z0 = 0.25,
+    z1 = 0.86,
+    oval = (a, w, r) => {
+      // Distance to a stadium outline along angle a
+      const x = Math.abs(Math.cos(a)),
+        y = Math.abs(Math.sin(a)),
+        flat = r / Math.max(y, 1e-6);
+      if (flat * x <= w) return flat;
+      const b = w * x;
+      return b + Math.sqrt(Math.max(0, b * b - w * w + r * r));
+    },
+    box = (a, w, h, p = 9) => (Math.abs(Math.cos(a) / w) ** p + Math.abs(Math.sin(a) / h) ** p) ** (-1 / p),
+    pos = [],
+    idx = [];
+  for (let j = 0; j <= L; j++) {
+    const t = j / L,
+      e = t < 0.94 ? t * 0.985 : 0.926 + ((t - 0.94) / 0.06) * 0.074,
+      round = t > 0.9 ? 0.05 * (1 - Math.sqrt(1 - ((t - 0.9) / 0.1) ** 2)) : 0,
+      rs = 0.235 + t * 0.12;
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2,
+        u = Math.cos(a),
+        q = Math.sin(a);
+      let r = box(a, W / 2 - 0.05, H / 2 - 0.05) * (1 - t) + (oval(a, 0.31, 0.43) - round) * t;
+      for (const [x, y] of H4) {
+        const m = u * x + q * y,
+          d = m * m - (x * x + y * y - rs * rs);
+        if (m > 0 && d > 0) r = Math.min(r, m - Math.sqrt(d));
+      }
+      pos.push(u * r, q * r, z0 + (z1 - z0) * e);
+    }
+  }
+  for (let j = 0; j < L; j++)
+    for (let i = 0; i < N; i++) {
+      const a = j * N + i,
+        b = j * N + ((i + 1) % N);
+      idx.push(a, b, a + N, b, b + N, a + N);
+    }
+  const hood = new THREE.BufferGeometry();
+  hood.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  hood.setAttribute(
+    'uv',
+    new THREE.Float32BufferAttribute(
+      pos.flatMap((_, i) => (i % 3 ? [] : [pos[i], pos[i + 1]])),
+      2,
+    ),
+  );
+  hood.setIndex(idx);
+  hood.computeVertexNormals();
+  k.add(hood, M.jet, 0, cy, 0);
+  // Rim, dark well and the M12 lens sitting below the rim
+  k.ext(rr(1.4, 0.78, 0.389), 0.02, M.jet, 0, cy, z1 - 0.014, {b: 0.008, holes: [[0, 0, 1.23, 0.61, 0.304]]});
+  const well = rr(1.24, 0.62, 0.309).getPoints(20),
+    wp = [];
+  well.forEach((p, i) => {
+    const q = well[(i + 1) % well.length];
+    wp.push(
+      p.x,
+      p.y,
+      z1,
+      q.x,
+      q.y,
+      z1,
+      p.x * 0.96,
+      p.y * 0.96,
+      0.3,
+      q.x,
+      q.y,
+      z1,
+      q.x * 0.96,
+      q.y * 0.96,
+      0.3,
+      p.x * 0.96,
+      p.y * 0.96,
+      0.3,
+    );
+  });
+  const wall = new THREE.BufferGeometry();
+  wall.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3));
+  wall.setAttribute('uv', new THREE.Float32BufferAttribute(new Array((wp.length / 3) * 2).fill(0), 2));
+  wall.computeVertexNormals();
+  k.add(wall, M.blade, 0, cy, 0);
+  k.ext(rr(1.22, 0.6, 0.299), 0.02, M.jet, 0, cy, 0.29, {b: 0});
+  k.lathe(
+    [
+      [0.29, 0],
+      [0.29, 0.1],
+      [0.235, 0.11],
+      [0.235, 0.36],
+      [0.215, 0.385],
+      [0.2, 0.385],
+      [0.2, 0.36],
+      [0.18, 0.36],
+      [0.18, 0.335],
+      [0.155, 0.335],
+    ],
+    M.satin,
+    0,
+    cy,
+    0.31,
+    'z',
+    48,
+  );
+  k.add(new THREE.SphereGeometry(0.17, 28, 10, 0, Math.PI * 2, 0, 1.15).rotateX(HALF).scale(1, 1, 0.35), M.violet, 0, cy, 0.6);
+  // Locking USB-C on the lower edge, between its two screw holes
+  const e = cy - H / 2;
+  k.slab(rr(0.42, 0.15, 0.07), 0.012, M.hole, 0, e - 0.006, 0.13, {b: 0});
+  k.slab(rr(0.35, 0.1, 0.048), 0.02, M.steel, 0, e - 0.008, 0.13, {b: 0.004});
+  k.slab(rr(0.29, 0.055, 0.026), 0.022, M.hole, 0, e - 0.011, 0.13, {b: 0});
+  for (const s of [-1, 1]) k.cyl(0.043, 0.012, M.hole, s * 0.33, e - 0.002, 0.13, 'y', 0.043, 16);
+  // Name on the lower slope, with the joke spelling
+  const slope = Math.atan2(0.61, 0.29),
+    lab = print(
+      1.2,
+      0.34,
+      (g, T) => {
+        T('Thrifty Cam', 0, 0.045, 0.155, {w: 600, c: '#eef0f2'});
+        T('×', -0.005, 0.055, 0.12, {w: 700, c: '#35c04a'});
+        T('iest', 0.03, -0.08, 0.13, {w: 700, c: '#35c04a'});
+      },
+      260,
+    );
+  lab.position.set(0, cy - 0.605, 0.515);
+  lab.rotation.x = slope;
+  k.g.add(lab);
+  // Aluminium angle: the camera bolts to it, and the plug has room underneath
+  k.ext(rr(2.3, 3.2, 0.14, 0, 1.6), 0.1, M.alu, 0, 0.02, -0.11, {
+    b: 0.015,
+    holes: [[0, 0.86, 1.3, 1.05, 0.16], ...H4.map(([x, y]) => [x, cy - 0.02 + y, 0.1])],
+  });
+  k.box(2.3, 0.1, 1.0, M.alu, 0, 0.05, -0.55, 0.02);
+  for (const [x, y] of H4) {
+    k.cyl(0.165, 0.1, M.chip, x, cy + y, 0.31, 'z', 0.15, 24);
+    k.cyl(0.075, 0.012, M.hole, x, cy + y, 0.362, 'z', 0.075, 6);
+  }
+  for (const s of [-1, 1]) k.screw(s * 0.75, 0.12, -0.62, 0.13);
+}
+
+export const VISION = {limelight, thriftiest, thrifty};

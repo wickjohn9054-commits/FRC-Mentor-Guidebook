@@ -112,6 +112,7 @@ export const MECH = {
     root.add(L);
     return {
       node: c,
+      pan: [x, z + 1.5, 7, 4.5],
       guide: [
         [x - 6.7, 0.3, z + 1.2],
         [x - 6.5, 7, z + 1.1],
@@ -176,10 +177,12 @@ export const MECH = {
     return {
       node: g,
       spin: {fly: [f, 'x']},
+      pan: [x, z + 0.5, 7, 6.5],
       guide: [
         [x, 0.5, z],
         [x, 2.5, z],
       ],
+      deck: 1.9,
       update: (p) => {
         g.rotation.y = p * rad;
         pin.rotation.y = -p * rad * 3.9;
@@ -212,6 +215,7 @@ export const MECH = {
       r2 = roller(g, M, 0, 0.2, 6.6, 4.7, 0.6, M.orange);
     return {
       node: g,
+      pan: [x, z, 6, 3.5],
       guide: [
         [x - 5.4, 0.3, z - 1.2],
         [x - 5.0, h - 0.6, z - 0.9],
@@ -247,6 +251,7 @@ export const MECH = {
     const r = roller(g, M, 0, 1.3, 6.3, 5.4, 0.8);
     return {
       node: g,
+      pan: [x, z + 1, 6, 6.5],
       guide: [[x - 5.6, 0.35, z + 5]],
       spin: {roll: [r, 'x']},
       update: (p) => {
@@ -284,6 +289,7 @@ export const MECH = {
       r2 = roller(g, M, 0.1, 1.2, 16.4, 2.6, 0.45, M.orange);
     return {
       node: g,
+      pan: [x, z, 6, 4],
       guide: [
         [x - 4.4, 0.3, z - 2.4],
         [x - 3.9, h * 0.6, z - 2],

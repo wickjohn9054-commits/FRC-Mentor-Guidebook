@@ -543,6 +543,8 @@ export class View {
   }
   ground(x, z) {
     let y = 0.08;
+    // Mechanisms stand on their own plate, a quarter inch up
+    for (const {pan} of this.mv) if (pan && Math.abs(x - pan[0]) < pan[2] + 0.15 && Math.abs(z - pan[1]) < pan[3] + 0.15) y = 0.23;
     for (const o of this.obstacles()) if (Math.abs(x - o[0]) < o[2] && Math.abs(z - o[1]) < o[3]) y = Math.max(y, o[4]);
     return y;
   }
@@ -681,15 +683,16 @@ export class View {
     const same = [w.a.p, w.b.p].every((p) => this.sim.parts.get(p).o.on),
       D = Math.hypot(e2.x - s2.x, e2.z - s2.z),
       sag = {tight: 0.03, normal: 0.2, loop: 0.36}[w.slack] ?? 0.2;
-    const hang = (p, q) => {
+    const hang = (p, q, low = 0.3) => {
       const L = p.distanceTo(q),
         n = Math.max(2, Math.min(9, Math.round(L / 2)));
       for (let i = 1; i < n; i++) {
         const t = i / n;
-        pts.push(new V3(lerp(p.x, q.x, t), Math.max(0.3, lerp(p.y, q.y, t) - 4 * t * (1 - t) * L * sag), lerp(p.z, q.z, t)));
+        pts.push(new V3(lerp(p.x, q.x, t), Math.max(low, lerp(p.y, q.y, t) - 4 * t * (1 - t) * L * sag), lerp(p.z, q.z, t)));
       }
     };
-    if (same || D < 1.6 || (Math.min(s2.y, e2.y) > 2.5 && D < 9)) hang(s2, e2);
+    const deck = same && this.mv.find((v) => v.m.id === this.sim.parts.get(w.a.p).o.on)?.deck;
+    if (same || D < 1.6 || (Math.min(s2.y, e2.y) > 2.5 && D < 9)) hang(s2, e2, deck ? deck + od : undefined);
     else {
       const G = X ? X.guide.map((g) => new V3(...g).add(new V3(lane * 0.1, 0, (lane % 2) * 0.12))) : null,
         goal = G ? G[0] : e2;
@@ -711,7 +714,8 @@ export class View {
       keep.forEach(([x, z, u]) => pts.push(new V3(x, this.ground(x, z) + od / 2 + Math.min(4, u - 1) * 0.05, z)));
       if (G) {
         pts.push(...G);
-        hang(G[G.length - 1], e2);
+        // On a turntable the leads rest on its deck
+        hang(G[G.length - 1], e2, X.deck ? X.deck + od : undefined);
       }
     }
     pts.push(e2, e1, E.pos);

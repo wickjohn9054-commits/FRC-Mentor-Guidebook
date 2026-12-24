@@ -34,14 +34,14 @@ export function endMesh(conn, awg, color, kind) {
     k.ext(rr(0.27, 0.05, 0.022), 0.01, M.hole, 0, 0, -0.168, {b: 0});
     if (kind?.lock) {
       // Wide body with an M2 thumb screw each side
-      k.box(0.86, 0.28, 0.42, M.abs, 0, 0, 0.28, 0.035);
-      k.box(0.46, 0.26, 0.3, M.abs, 0, 0, 0.58, 0.07);
+      k.box(0.8, 0.28, 0.42, M.abs, 0, 0, 0.28, 0.035);
+      k.box(0.42, 0.26, 0.3, M.abs, 0, 0, 0.58, 0.07);
       for (const s of [-1, 1]) {
-        k.cyl(0.038, 0.2, M.nickel, s * 0.33, 0, 0, 'z', 0.038, 12);
-        for (let i = 0; i < 3; i++) k.ring(0.038, 0.006, M.nickel, s * 0.33, 0, -0.07 + i * 0.035, 'z', 12);
-        k.cyl(0.075, 0.2, M.nickel, s * 0.33, 0, 0.58, 'z', 0.075, 18);
+        k.cyl(0.038, 0.2, M.nickel, s * 0.295, 0, 0, 'z', 0.038, 12);
+        for (let i = 0; i < 3; i++) k.ring(0.038, 0.006, M.nickel, s * 0.295, 0, -0.07 + i * 0.035, 'z', 12);
+        k.cyl(0.075, 0.2, M.nickel, s * 0.295, 0, 0.58, 'z', 0.075, 18);
         for (let i = 0; i < 9; i++)
-          k.box(0.014, 0.014, 0.18, M.steel, s * 0.33 + Math.cos(i * 0.698) * 0.076, Math.sin(i * 0.698) * 0.076, 0.58, 0);
+          k.box(0.014, 0.014, 0.18, M.steel, s * 0.295 + Math.cos(i * 0.698) * 0.076, Math.sin(i * 0.698) * 0.076, 0.58, 0);
       }
     } else k.box(0.46, 0.25, 0.7, m, 0, 0, 0.45, 0.08);
     for (let i = 0; i < 4; i++) k.cyl(r * 1.5 - i * 0.008, 0.045, m, 0, 0, 0.8 + i * 0.075, 'z', r * 1.5 - i * 0.008, 18);

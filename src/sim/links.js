@@ -109,15 +109,18 @@ export const REAL_LINKS = {
     video: YT + 'QXU7Co__Xdc',
   },
   thriftiest: {
-    from: 'store photos and listed bolt pattern',
+    from: 'maker’s drawing and photos',
     page: TB + 'thriftiest-cam',
-    manual: 'https://docs.thethriftybot.com/thriftiest-cam/',
+    manual: 'https://docs.thethriftybot.com/electrical/thriftiest-cam/latest/overview',
+    drawing: 'https://docs.thethriftybot.com/electrical/thriftiest-cam/latest/mechanical-info',
     cad: 'https://cad.onshape.com/documents/0e12bfffe6d330ffbeb7fa18/w/2a1bb2449fca6b50cf9e6a39/e/667e6084cdb4b90802e59bb9',
   },
   thrifty: {
-    from: 'store photos',
+    from: 'maker’s drawing and photos',
     page: TB + 'thriftycam',
-    manual: 'https://docs.thethriftybot.com/thriftycam',
+    manual: 'https://docs.thethriftybot.com/electrical/thriftycam/latest/overview',
+    drawing: 'https://docs.thethriftybot.com/electrical/thriftycam/latest/mechanical-info',
+    cad: 'https://cad.onshape.com/documents/b7d576bbae466bf4f7c4288e/w/22f6662330a8bd0b0954948c/e/a48b35e9f076d05a3210e102',
   },
   jetson: {
     from: 'maker’s hardware layout page',

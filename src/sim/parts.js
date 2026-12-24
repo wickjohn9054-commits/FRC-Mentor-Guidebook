@@ -594,8 +594,8 @@ export const PARTS = {
     usbPowered: true,
     usbKind: 'lock2',
     gbps: 0.48,
-    size: [2.5, 3.25, 1.5],
-    ports: [port('usb', 'USB-C (2.0)', 'usbd', v(0, 1.63, 0.13), v(0, -1, 0), 'usbc', {gbps: 0.48})],
+    size: [2.5, 3.36, 1.7],
+    ports: [port('usb', 'USB-C (2.0)', 'usbd', v(0, 1.64, 0.175), v(0, -1, 0), 'usbc', {gbps: 0.48})],
     about:
       'ThriftyBot’s low-cost black-and-white global-shutter camera for AprilTags. 1280 × 800 at up to 120 frames per second over USB 2.0, with a 95° lens. It has no processor, so a coprocessor must run PhotonVision.',
     tips: [
@@ -612,11 +612,15 @@ export const PARTS = {
     usbPowered: true,
     usbKind: 'lock3',
     gbps: 5,
-    size: [2.26, 1.6, 1.35],
-    ports: [port('usb', 'USB-C', 'usbd', v(0, 0.32, -0.4), v(0, 0, -1), 'usbc')],
+    size: [2.4, 1.7, 1.5],
+    ports: [port('usb', 'USB-C', 'usbd', v(0, 0.374, -0.42), v(0, 0, -1), 'usbc')],
     about:
-      'ThriftyBot’s bigger black-and-white global-shutter camera. 1600 × 1304 at 60 frames per second over USB 3.0, with an 80° lens. It has no processor, so a Jetson or Orange Pi must run PhotonVision.',
-    tips: ['Plug it into a USB 3.0 port on the coprocessor.', 'Use the locking USB-C cable. Vibration unplugs ordinary ones.'],
+      'ThriftyBot’s bigger black-and-white global-shutter camera. 1600 × 1304 at 60 frames per second over USB 3.0 (70 with newer firmware), with an 80° lens. It has no processor, so a Jetson or Orange Pi must run PhotonVision.',
+    tips: [
+      'Plug it into a USB 3.0 port on the coprocessor.',
+      'Use the locking USB-C cable. Vibration unplugs ordinary ones.',
+      'It mounts by two tapped 10-32 holes, 2 in apart.',
+    ],
   },
   jetson: {
     name: 'Jetson Orin Nano dev kit',

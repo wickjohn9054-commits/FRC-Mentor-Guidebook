@@ -124,38 +124,34 @@ function rj45Down(k, x, y, z) {
 }
 
 function thrifty(k, out) {
-  const S = 1.56,
+  const S = 1.668,
     cy = S / 2 + 0.02,
     F = 0.22,
     ears = [
-      [-0.93, -0.36],
-      [0.93, 0.36],
+      [-1, -0.1],
+      [1, -0.1],
     ];
-  // Machined case: square body in two halves with a tapped ear on opposite sides
-  const half = (t, z) => {
-    k.ext(rr(S, S, 0.12), t, M.satin, 0, cy, z, {b: 0.025});
-    for (const [x, y] of ears) {
-      const s = Math.sign(x),
-        a = [];
-      for (let i = 0; i <= 14; i++) {
-        const q = -HALF + (i / 14) * Math.PI;
-        a.push([x + s * Math.cos(q) * 0.2, y + Math.sin(q) * 0.2]);
-      }
-      a.push([s * 0.74, y + 0.42], [s * 0.7, y + 0.42], [s * 0.7, y - 0.42], [s * 0.74, y - 0.42]);
-      k.ext(s < 0 ? a.reverse() : a, t, M.satin, 0, cy, z, {b: 0.02, holes: [[x, y, 0.09]]});
-    }
-  };
-  half(0.4, F - 0.4);
-  half(0.18, F - 0.59);
+  // Machined case: square body in two halves, with a tapped ear flaring out of each side of the back half
+  k.ext(rr(S, S, 0.12), 0.34, M.satin, 0, cy, F - 0.61, {b: 0.02});
+  k.ext(rr(S, S, 0.12), 0.27, M.satin, 0, cy, F - 0.27, {b: 0.025});
   for (const [x, y] of ears) {
-    k.cyl(0.18, 0.1, M.gear, x, cy + y, F + 0.04, 'z', 0.12, 24);
-    k.cyl(0.07, 0.012, M.hole, x, cy + y, F + 0.092, 'z', 0.07, 6);
+    const s = Math.sign(x),
+      a = [];
+    for (let i = 0; i <= 14; i++) a.push([s * (0.82 + 0.18 * (i / 14) ** 2), y - 0.42 + 0.22 * (1 - (1 - i / 14) ** 2)]);
+    for (let i = 1; i < 40; i++)
+      a.push([x + s * Math.cos(-HALF + (i / 40) * Math.PI) * 0.2, y + Math.sin(-HALF + (i / 40) * Math.PI) * 0.2]);
+    for (let i = 14; i >= 0; i--) a.push([s * (0.82 + 0.18 * (i / 14) ** 2), y + 0.42 - 0.22 * (1 - (1 - i / 14) ** 2)]);
+    k.ext(s < 0 ? a.reverse() : a, 0.34, M.satin, 0, cy, F - 0.61, {b: 0.018, holes: [[x, y, 0.08]]});
+  }
+  for (const [x, y] of ears) {
+    k.cyl(0.165, 0.1, M.gear, x, cy + y, F - 0.22, 'z', 0.12, 24);
+    k.cyl(0.07, 0.012, M.hole, x, cy + y, F - 0.168, 'z', 0.07, 6);
   }
   for (const [x, y] of [
-    [-0.56, 0.52],
-    [0.52, 0.56],
-    [0.56, -0.52],
-    [-0.52, -0.56],
+    [-0.575, 0.575],
+    [0.575, 0.575],
+    [0.575, -0.575],
+    [-0.575, -0.575],
   ]) {
     k.cyl(0.085, 0.03, M.gear, x, cy + y, F + 0.012, 'z', 0.07, 20);
     k.box(0.1, 0.022, 0.012, M.hole, x, cy + y, F + 0.026, 0);
@@ -165,14 +161,15 @@ function thrifty(k, out) {
   k.lathe(
     [
       [0.25, 0],
-      [0.25, 0.32],
-      [0.22, 0.34],
-      [0.22, 0.44],
-      [0.31, 0.46],
-      [0.31, 0.7],
-      [0.27, 0.72],
-      [0.17, 0.62],
-      [0, 0.6],
+      [0.25, 0.14],
+      [0.225, 0.15],
+      [0.225, 0.24],
+      [0.315, 0.25],
+      [0.315, 0.855],
+      [0.295, 0.87],
+      [0.27, 0.87],
+      [0.2, 0.74],
+      [0, 0.72],
     ],
     M.satin,
     0,
@@ -183,19 +180,20 @@ function thrifty(k, out) {
   );
   for (let i = 0; i < 22; i++) {
     const a = (i / 22) * Math.PI * 2;
-    k.box(0.03, 0.035, 0.28, M.abs2, Math.cos(a) * 0.25, cy + Math.sin(a) * 0.25, F + 0.16, 0.008, 0, 0, a);
+    k.box(0.03, 0.035, 0.12, M.abs2, Math.cos(a) * 0.25, cy + Math.sin(a) * 0.25, F + 0.07, 0.008, 0, 0, a);
   }
-  k.ring(0.275, 0.012, M.nickel, 0, cy, F + 0.716, 'z', 40);
-  k.add(new THREE.SphereGeometry(0.2, 28, 10, 0, Math.PI * 2, 0, 1.0).rotateX(HALF).scale(1, 1, 0.4), M.lens, 0, cy, F + 0.6);
+  k.ring(0.272, 0.01, M.nickel, 0, cy, F + 0.862, 'z', 40);
+  k.add(new THREE.SphereGeometry(0.2, 28, 10, 0, Math.PI * 2, 0, 1.0).rotateX(HALF).scale(1, 1, 0.4), M.lens, 0, cy, F + 0.72);
   // Back: locking USB-C and a small window
-  const B = F - 0.595;
-  k.ext(rr(0.4, 0.17, 0.08), 0.02, M.hole, 0, 0.32, B - 0.004, {b: 0});
-  k.ext(rr(0.35, 0.13, 0.062), 0.03, M.steel, 0, 0.32, B - 0.012, {b: 0.004});
-  k.ext(rr(0.28, 0.06, 0.03), 0.034, M.hole, 0, 0.32, B - 0.014, {b: 0});
-  for (const s of [-1, 1]) k.cyl(0.045, 0.012, M.hole, s * 0.3, 0.32, B - 0.002, 'z', 0.045, 14);
-  k.ext(rr(0.15, 0.34, 0.07), 0.012, M.hole, -0.55, 0.42, B - 0.004, {b: 0});
-  k.box(0.09, 0.2, 0.02, M.nickel, -0.55, 0.42, B, 0.005);
-  const l = led(-0.55, 0.42, B - 0.012);
+  const B = F - 0.615,
+    u = cy - 0.48;
+  k.ext(rr(0.4, 0.17, 0.08), 0.02, M.hole, 0, u, B - 0.004, {b: 0});
+  k.ext(rr(0.35, 0.13, 0.062), 0.03, M.steel, 0, u, B - 0.012, {b: 0.004});
+  k.ext(rr(0.28, 0.06, 0.03), 0.034, M.hole, 0, u, B - 0.014, {b: 0});
+  for (const s of [-1, 1]) k.cyl(0.045, 0.012, M.hole, s * 0.295, u, B - 0.002, 'z', 0.045, 14);
+  k.ext(rr(0.15, 0.34, 0.07), 0.012, M.hole, -0.55, u + 0.1, B - 0.004, {b: 0});
+  k.box(0.09, 0.2, 0.02, M.nickel, -0.55, u + 0.1, B, 0.005);
+  const l = led(-0.55, u + 0.1, B - 0.012);
   l.scale.set(0.5, 0.5, 0.3);
   out.leds.push(l);
   k.g.add(l);
@@ -203,9 +201,9 @@ function thrifty(k, out) {
 
 // Moulded case: a chamfered plate with four 10-32 holes on 1.75 × 1 in, rising to an oval hood around the lens
 function thriftiest(k) {
-  const cy = 2.45,
-    W = 2.28,
-    H = 1.54,
+  const cy = 2.5,
+    W = 2.125,
+    H = 1.625,
     c = 0.24,
     plate = (g) => {
       const w = W / 2 - g,
@@ -231,12 +229,12 @@ function thriftiest(k) {
     holes = () => H4.map(([x, y]) => [x, y, 0.1]);
   k.ext(plate(0), 0.115, M.jet, 0, cy, 0, {b: 0.02, holes: holes()});
   k.ext(plate(0.012), 0.02, M.hole, 0, cy, 0.112, {b: 0, holes: holes()});
-  k.ext(plate(0), 0.13, M.jet, 0, cy, 0.128, {b: 0.022, holes: holes()});
+  k.ext(plate(0), 0.267, M.jet, 0, cy, 0.128, {b: 0.022, holes: holes()});
   // Hood: rings of points from the plate up to an oval, with a round pocket cut in at each screw
   const N = 144,
     L = 16,
-    z0 = 0.25,
-    z1 = 0.86,
+    z0 = 0.39,
+    z1 = 1,
     oval = (a, w, r) => {
       // Distance to a stadium outline along angle a
       const x = Math.abs(Math.cos(a)),
@@ -258,7 +256,7 @@ function thriftiest(k) {
       const a = (i / N) * Math.PI * 2,
         u = Math.cos(a),
         q = Math.sin(a);
-      let r = box(a, W / 2 - 0.05, H / 2 - 0.05) * (1 - t) + (oval(a, 0.31, 0.43) - round) * t;
+      let r = box(a, W / 2 - 0.05, H / 2 - 0.05) * (1 - t) + (oval(a, 0.2125, 0.4275) - round) * t;
       for (const [x, y] of H4) {
         const m = u * x + q * y,
           d = m * m - (x * x + y * y - rs * rs);
@@ -286,8 +284,8 @@ function thriftiest(k) {
   hood.computeVertexNormals();
   k.add(hood, M.jet, 0, cy, 0);
   // Rim, dark well and the M12 lens sitting below the rim
-  k.ext(rr(1.4, 0.78, 0.389), 0.02, M.jet, 0, cy, z1 - 0.014, {b: 0.008, holes: [[0, 0, 1.23, 0.61, 0.304]]});
-  const well = rr(1.24, 0.62, 0.309).getPoints(20),
+  k.ext(rr(1.2, 0.775, 0.387), 0.02, M.jet, 0, cy, z1 - 0.012, {b: 0.008, holes: [[0, 0, 1.13, 0.705, 0.352]]});
+  const well = rr(1.14, 0.715, 0.357).getPoints(20),
     wp = [];
   well.forEach((p, i) => {
     const q = well[(i + 1) % well.length];
@@ -300,16 +298,16 @@ function thriftiest(k) {
       z1,
       p.x * 0.96,
       p.y * 0.96,
-      0.3,
+      0.38,
       q.x,
       q.y,
       z1,
       q.x * 0.96,
       q.y * 0.96,
-      0.3,
+      0.38,
       p.x * 0.96,
       p.y * 0.96,
-      0.3,
+      0.38,
     );
   });
   const wall = new THREE.BufferGeometry();
@@ -317,36 +315,36 @@ function thriftiest(k) {
   wall.setAttribute('uv', new THREE.Float32BufferAttribute(new Array((wp.length / 3) * 2).fill(0), 2));
   wall.computeVertexNormals();
   k.add(wall, M.blade, 0, cy, 0);
-  k.ext(rr(1.22, 0.6, 0.299), 0.02, M.jet, 0, cy, 0.29, {b: 0});
+  k.ext(rr(1.12, 0.7, 0.349), 0.02, M.jet, 0, cy, 0.37, {b: 0});
   k.lathe(
     [
-      [0.29, 0],
-      [0.29, 0.1],
-      [0.235, 0.11],
-      [0.235, 0.36],
-      [0.215, 0.385],
-      [0.2, 0.385],
-      [0.2, 0.36],
-      [0.18, 0.36],
-      [0.18, 0.335],
-      [0.155, 0.335],
+      [0.3175, 0],
+      [0.3175, 0.12],
+      [0.275, 0.13],
+      [0.275, 0.45],
+      [0.255, 0.475],
+      [0.235, 0.475],
+      [0.235, 0.45],
+      [0.21, 0.45],
+      [0.21, 0.425],
+      [0.18, 0.425],
     ],
     M.satin,
     0,
     cy,
-    0.31,
+    0.39,
     'z',
     48,
   );
-  k.add(new THREE.SphereGeometry(0.17, 28, 10, 0, Math.PI * 2, 0, 1.15).rotateX(HALF).scale(1, 1, 0.35), M.violet, 0, cy, 0.6);
+  k.add(new THREE.SphereGeometry(0.2, 28, 10, 0, Math.PI * 2, 0, 1.15).rotateX(HALF).scale(1, 1, 0.35), M.violet, 0, cy, 0.74);
   // Locking USB-C on the lower edge, between its two screw holes
   const e = cy - H / 2;
-  k.slab(rr(0.42, 0.15, 0.07), 0.012, M.hole, 0, e - 0.006, 0.13, {b: 0});
-  k.slab(rr(0.35, 0.1, 0.048), 0.02, M.steel, 0, e - 0.008, 0.13, {b: 0.004});
-  k.slab(rr(0.29, 0.055, 0.026), 0.022, M.hole, 0, e - 0.011, 0.13, {b: 0});
-  for (const s of [-1, 1]) k.cyl(0.043, 0.012, M.hole, s * 0.33, e - 0.002, 0.13, 'y', 0.043, 16);
+  k.slab(rr(0.42, 0.15, 0.07), 0.012, M.hole, 0, e - 0.006, 0.175, {b: 0});
+  k.slab(rr(0.35, 0.1, 0.048), 0.02, M.steel, 0, e - 0.008, 0.175, {b: 0.004});
+  k.slab(rr(0.29, 0.055, 0.026), 0.022, M.hole, 0, e - 0.011, 0.175, {b: 0});
+  for (const s of [-1, 1]) k.cyl(0.043, 0.012, M.hole, s * 0.295, e - 0.002, 0.175, 'y', 0.043, 16);
   // Name on the lower slope, with the joke spelling
-  const slope = Math.atan2(0.61, 0.29),
+  const slope = Math.atan2(0.605, 0.335),
     lab = print(
       1.2,
       0.34,
@@ -357,18 +355,18 @@ function thriftiest(k) {
       },
       260,
     );
-  lab.position.set(0, cy - 0.605, 0.515);
+  lab.position.set(0, cy - 0.629, 0.649);
   lab.rotation.x = slope;
   k.g.add(lab);
   // Aluminium angle: the camera bolts to it, and the plug has room underneath
-  k.ext(rr(2.3, 3.2, 0.14, 0, 1.6), 0.1, M.alu, 0, 0.02, -0.11, {
+  k.ext(rr(2.3, 3.33, 0.14, 0, 1.665), 0.1, M.alu, 0, 0.02, -0.11, {
     b: 0.015,
-    holes: [[0, 0.86, 1.3, 1.05, 0.16], ...H4.map(([x, y]) => [x, cy - 0.02 + y, 0.1])],
+    holes: [[0, 0.88, 1.3, 1.1, 0.16], ...H4.map(([x, y]) => [x, cy - 0.02 + y, 0.1])],
   });
   k.box(2.3, 0.1, 1.0, M.alu, 0, 0.05, -0.55, 0.02);
   for (const [x, y] of H4) {
-    k.cyl(0.165, 0.1, M.chip, x, cy + y, 0.31, 'z', 0.15, 24);
-    k.cyl(0.075, 0.012, M.hole, x, cy + y, 0.362, 'z', 0.075, 6);
+    k.cyl(0.165, 0.1, M.chip, x, cy + y, 0.445, 'z', 0.15, 24);
+    k.cyl(0.075, 0.012, M.hole, x, cy + y, 0.497, 'z', 0.075, 6);
   }
   for (const s of [-1, 1]) k.screw(s * 0.75, 0.12, -0.62, 0.13);
 }

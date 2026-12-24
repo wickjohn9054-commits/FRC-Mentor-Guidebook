@@ -37,6 +37,7 @@ const PARTS = [
   {to: '/guide/mentoring/role', t: 'Being a mentor', d: 'What the role is, what it takes, how to teach so students think, how to run a session, and what to do in each part of the season.'},
   {to: '/guide/path/overview', t: 'The training path', d: 'Ten blocks, about 120 hours, from rulebook to logs. Each has hardware and simulation practice and an honest gate.'},
   {to: '/guide/systemcore/overview', t: 'SystemCore 2027', d: 'The new controller: ports, wiring traps, first boot, the VH-109 radio, OpModes and Commands v3.'},
+  {to: '/wiring-sim', t: 'Wiring simulator', d: 'Wire a robot in 3D, from the battery to swerve and vision. Swap fuses, measure, burn things safely, and replay what went wrong.'},
   {to: '/guide/library/resources', t: 'Resources & videos', d: '120 links from our resource sheet, sorted and searchable, with every video playable on the page.'},
 ];
 

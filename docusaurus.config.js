@@ -50,6 +50,7 @@ const config = {
           {type: 'docSidebar', sidebarId: 'path', position: 'left', label: 'Training path'},
           {type: 'docSidebar', sidebarId: 'systemcore', position: 'left', label: 'SystemCore 2027'},
           {type: 'docSidebar', sidebarId: 'library', position: 'left', label: 'Resources & videos'},
+          {to: '/wiring-sim', label: 'Wiring simulator', position: 'left'},
           {href: `https://github.com/${ORG}/${REPO}`, label: 'GitHub', position: 'right'},
         ],
       },

@@ -13,7 +13,7 @@ const sidebars = {
     'path/overview',
     {type: 'category', label: 'Blocks', collapsed: false, items: [
       'path/a-orientation', 'path/b-electrical', 'path/c-toolchain', 'path/d-motors-sensors', 'path/e-command-based',
-      'path/f-control-swerve', 'path/g-mechanisms', 'path/h-autonomous', 'path/i-vision', 'path/j-logging-sim',
+      'path/f-control-swerve', 'path/g-mechanisms', 'path/h-autonomous', 'path/i-vision', 'path/vision-walkthrough', 'path/j-logging-sim',
     ]},
     'path/student-course-map',
   ],

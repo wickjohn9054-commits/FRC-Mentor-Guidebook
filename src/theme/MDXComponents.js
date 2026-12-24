@@ -9,5 +9,8 @@ import Ask, {Analogy, TeachBack} from '@site/src/components/Ask';
 import {Resources, ResourceLibrary, R1} from '@site/src/components/Resources';
 import VideoLibrary, {LearnFRCGrid} from '@site/src/components/VideoLibrary';
 import PidLab from '@site/src/components/PidLab';
+import Walkthrough from '@site/src/components/Walkthrough';
+import CalibrationLab from '@site/src/components/CalibrationLab';
+import LocalVideo from '@site/src/components/LocalVideo';
 
-export default {...MDXComponents, Tabs, TabItem, Video, Embed, Gate, Quiz, Ask, Analogy, TeachBack, Resources, ResourceLibrary, R1, VideoLibrary, LearnFRCGrid, PidLab};
+export default {...MDXComponents, Tabs, TabItem, Video, Embed, Gate, Quiz, Ask, Analogy, TeachBack, Resources, ResourceLibrary, R1, VideoLibrary, LearnFRCGrid, PidLab, Walkthrough, CalibrationLab, LocalVideo};

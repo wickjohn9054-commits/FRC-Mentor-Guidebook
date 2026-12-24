@@ -3,18 +3,22 @@ title: "I · Vision"
 description: PhotonVision on a coprocessor, camera calibration, AprilTags, pose estimation, auto-align and interpolation maps.
 ---
 
+import Link from '@docusaurus/Link';
+
 # Block I · Vision and targeting
 
 <div className="blockhead"><span>Weeks 16–17</span><span>12 hours</span><span className="sc">PhotonVision on a coprocessor</span></div>
 
 Our main vision path for 2027 is **PhotonVision on a coprocessor** (a Jetson), talking to SystemCore over NetworkTables. PhotonVision works unchanged this way, and running it on SystemCore itself is unlikely in 2027. Limelight remains the alternative, and its concepts are the same.
 
+<Link className="wt-cta" to="/guide/path/vision-walkthrough"><strong>Open the clickable walkthrough</strong><span>Limelight, PhotonVision and ChArUco calibration, step by step, with a video</span></Link>
+
 ## Content
 
 | # | Topic |
 |---|---|
 | I1 | PhotonVision on the coprocessor: flashing the image, static IP, pipelines, exposure |
-| I2 | **Camera calibration** with a checkerboard (or ChArUco) board. Don't trust default calibrations |
+| I2 | **Camera calibration** with a ChArUco board ([animated steps and video](./vision-walkthrough#calibration-video)). Don't trust default calibrations for 3D |
 | I3 | NetworkTables as the data bus. PhotonLib: targets, yaw, pitch, area, and the pose of each AprilTag |
 | I4 | Aim: PID on yaw to face a target. Range: pitch or tag pose to distance |
 | I5 | AprilTag pose into the pose estimator: `addVisionMeasurement`, and when to trust it over the wheels (standard deviations) |

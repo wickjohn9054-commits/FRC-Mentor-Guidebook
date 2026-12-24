@@ -1,0 +1,178 @@
+---
+title: "Vision walkthrough: Limelight, PhotonVision, ChArUco"
+sidebar_label: "I+ · Vision walkthrough"
+description: Clickable, animated setup steps for Limelight and PhotonVision, ChArUco camera calibration with a video, and the points to remember.
+---
+
+# Vision walkthrough
+
+<p className="lead">Set up a Limelight or PhotonVision from the first wire to a pose your robot can trust, and calibrate the camera properly on the way.</p>
+
+Pick a track. Each step loops like a GIF, and you can pause or scrub it. Click the picture, or press Next, to move on. The screens are simplified drawings, so button positions will differ a little from the real software.
+
+<Walkthrough />
+
+## Which one are you using?
+
+| | Limelight | PhotonVision |
+|---|---|---|
+| What it is | Camera, computer and software in one box | Free software that runs on your own coprocessor and camera |
+| Setup effort | Lower: wire it, flash it, tune it | Higher: you choose, power and mount the parts |
+| Web page | `limelight.local:5801` | `photonvision.local:5800` |
+| Lens calibration | Ships with a default. Do your own for 3D | You must calibrate before using 3D |
+| Robot code | `LimelightHelpers` | PhotonLib |
+| For us in 2027 | The alternative | The main path, on a Jetson |
+
+## Calibration video {#calibration-video}
+
+<LocalVideo src="/video/charuco-calibration.mp4" poster="/video/charuco-calibration.jpg" title="ChArUco camera calibration in two minutes" note="Captions are on screen and there is no sound. The camera is simulated, but the corner detection and every result shown are real OpenCV output." />
+
+<details>
+<summary>What the video shows, in words</summary>
+
+1. **Why.** The lens bends straight lines, and calibration lets software undo it.
+2. **Prepare the board.** Print at 100%, measure a square and a marker with calipers, mount it flat.
+3. **Enter the numbers.** They must match the board in your hand.
+4. **Capture.** 54 shots that reach every edge and corner, with tilt, near and far.
+5. **Three mistakes.** Motion blur finds 0 corners. All-flat shots give a 0.28 px error but a focal length of 1014 px, when the true value is 880 px. A bent board pushes the error from 0.26 px to 1.46 px.
+6. **Read the result and test it.** A tag that is really 3.02 m away measures 3.02 m with the good set and 3.47 m with the flat one.
+7. **Make it stick.** Upload or save the result, keep a copy, and never refocus.
+
+</details>
+
+For a longer, live explanation, watch this workshop from Team 971:
+
+<Video yt="UKbyvTO7N9c" title="FRC Workshop: Camera calibration and localization" by="971 Spartan Robotics, FRC Warm Up 2022" />
+
+PhotonVision also has a short screen recording of the real software in its [calibration guide](https://docs.photonvision.org/en/latest/docs/calibration/calibration.html).
+
+## Practise capturing before you print anything
+
+Drag the board, change its tilt and distance, and take snapshots until all four checks turn green. Then load the bad set and see what is missing.
+
+<CalibrationLab />
+
+## Points to remember {#remember}
+
+1. **Focus, lock, then calibrate.** Refocusing makes the calibration wrong.
+2. **One camera, one calibration.** Do not share it between cameras, even of the same model.
+3. **Measure the printed board.** Printers rescale. Type in what the calipers say.
+4. **Flat board, still board, good light.**
+5. **Edges, corners and tilt matter more than the number of shots.** But take 50 or more anyway.
+6. **A low error is not proof.** Check coverage and field of view, then use a tape measure.
+7. **Limelight: upload the result.** A green header means it is active. Yellow means you are on the default.
+8. **PhotonVision: calibrate every resolution you use in 3D.** Limelight needs only one, and scales it.
+9. **Low exposure beats a pretty picture.** A dark, sharp tag tracks better than a bright, blurred one.
+10. **Turn off radio DIP switches 1 and 2** before connecting a coprocessor to a VH-109.
+11. **Static IPs, each one different.** Label the cables and USB ports as well.
+12. **The camera position is half of the answer.** A 2 cm mistake in the transform is a 2 cm mistake in every pose.
+13. **Same field layout everywhere:** on the camera, in robot code and on the real field.
+14. **Back up** pipelines, settings and calibrations before every flash and every event.
+
+### The numbers on one card
+
+| | Limelight | PhotonVision |
+|---|---|---|
+| Tool's own board | 11 × 8, dictionary 5x5_100 | 8 × 8, family 4x4 |
+| Square / marker | Measure yours, in mm | 1.00 in / 0.75 in, then measure |
+| Shots | 25 to start, 50 for a full set | 12 minimum, more than 50 recommended |
+| Good error | Under 1 px, usually 0.3 to 0.8 | Under about 1 px |
+| Second check | Pixel aspect ratio 0.99 to 1.01 | Field of view within about 10° of the datasheet |
+| Resolution | One: 1280×960 (LL3), 1280×800 (LL3G) | Each one you use, 640×480 or higher |
+| Static IP | `10.TE.AM.11` | `10.TE.AM.6` to `.19` |
+
+## The robot code
+
+These follow the examples in the official docs for the 2026 libraries. Check the class and method names again when the 2027 releases arrive.
+
+<Tabs groupId="vision">
+<TabItem value="ll" label="Limelight" default>
+
+```java title="Every loop, after updating the pose estimator with the wheels and gyro"
+LimelightHelpers.SetRobotOrientation(
+    "limelight", poseEstimator.getEstimatedPosition().getRotation().getDegrees(), 0, 0, 0, 0, 0);
+
+var mt2 = LimelightHelpers.getBotPoseEstimate_wpiBlue_MegaTag2("limelight");
+
+boolean spinningTooFast = Math.abs(gyro.getRate()) > 360; // degrees per second
+if (mt2 != null && mt2.tagCount > 0 && !spinningTooFast) {
+  // x and y in metres. The huge last number means "keep trusting the gyro for heading".
+  poseEstimator.setVisionMeasurementStdDevs(VecBuilder.fill(0.7, 0.7, 9999999));
+  poseEstimator.addVisionMeasurement(mt2.pose, mt2.timestampSeconds);
+}
+```
+
+Limelight's pages use a spin limit of 360 in one example and 720 in another. Start with the stricter one.
+
+On a **Limelight 4**, which has its own gyro, use IMU mode 1 while disabled and mode 4 once enabled.
+
+</TabItem>
+<TabItem value="pv" label="PhotonVision">
+
+```java title="Set up once"
+// The name must match the nickname in the PhotonVision page exactly.
+PhotonCamera camera = new PhotonCamera("front-left");
+
+AprilTagFieldLayout layout = AprilTagFieldLayout.loadField(AprilTagFields.kDefaultField);
+
+// Robot centre to camera: forward, left, up in metres, then roll, pitch, yaw in radians.
+Transform3d robotToCam = new Transform3d(
+    new Translation3d(0.30, 0.20, 0.25),
+    new Rotation3d(0, Math.toRadians(-20), 0)); // tilted up 20 degrees
+
+PhotonPoseEstimator photonEstimator = new PhotonPoseEstimator(layout, robotToCam);
+```
+
+```java title="Every loop"
+for (var result : camera.getAllUnreadResults()) {
+  var estimate = photonEstimator.estimateCoprocMultiTagPose(result);
+  boolean multiTag = estimate.isPresent();
+  if (!multiTag) {
+    estimate = photonEstimator.estimateLowestAmbiguityPose(result);
+  }
+  // Starting values, not gospel: trust one tag much less than several.
+  var stdDevs = multiTag ? VecBuilder.fill(0.5, 0.5, 1.0) : VecBuilder.fill(4, 4, 8);
+  estimate.ifPresent(e ->
+      poseEstimator.addVisionMeasurement(e.estimatedPose.toPose2d(), e.timestampSeconds, stdDevs));
+}
+```
+
+</TabItem>
+</Tabs>
+
+## When something is wrong
+
+| What you see | Check first |
+|---|---|
+| Web page won't open | Same network? Try the static IP instead of the `.local` name. Power-cycle after changing the IP |
+| No green dots on the board | Wrong dictionary or family, blur, glare, or width and height swapped |
+| Error above 1 px | Bent board, wrong measurements, or blurred shots. Remove the worst shots or start again |
+| Good error, wrong distances | Not enough tilt or coverage, wrong tag size, or a calibration that was never applied |
+| Tags vanish when the robot moves | Exposure too long. Lower it and add gain |
+| Pose flips between two spots | One tag, seen head-on. Angle the camera, use more tags, or use MegaTag2 / MultiTag |
+| Pose is off by a constant amount | The camera position you entered |
+| "Camera Mismatch" in PhotonVision | USB cables swapped. Put each camera back in its own port |
+
+<Quiz title="Quick check" questions={[
+  {q: 'You sharpen the focus after calibrating. What now?', options: ['Nothing, focus is separate', 'Calibrate again', 'Lower the exposure'], answer: 1, why: 'Turning the lens changes the focal length that you just measured.'},
+  {q: 'Your 54 shots were all head-on in the middle. The error is 0.28 px. Is it a good calibration?', options: ['Yes, it is under 1 px', 'Yes, there are more than 50 shots', 'No, it lacks tilt and coverage'], answer: 2, why: 'In our simulated test, exactly this set gave a focal length that was 15% wrong.'},
+  {q: 'Half of the ChArUco board is outside the picture. Keep the shot?', options: ['Yes, if the visible corners are detected', 'No, the whole board must be visible'], answer: 0, why: 'The markers identify each corner, so partial views count, and they are how you cover the edges.'},
+  {q: 'The Limelight Calibration header is yellow. What does it mean?', options: ['Custom calibration active', 'Still using the default calibration', 'The camera is overheating'], answer: 1, why: 'Upload the result that you downloaded. The header then turns bright green.'},
+  {q: 'Why turn DIP switches 1 and 2 off on the VH-109 radio?', options: ['For faster Wi-Fi', 'So PoE cannot damage the coprocessor', 'To set the team number'], answer: 1, why: 'The PhotonVision docs warn that the radio\'s PoE can destroy a coprocessor.'},
+]} />
+
+<Gate id="I-walkthrough" title="Before you teach this" items={[
+  'I have calibrated a real camera with at least 50 shots and an error under 1 px',
+  'I checked it with a tape measure at three distances',
+  'I can explain why a low error is not enough',
+  'I can set up a pipeline and tune exposure with the tag moving',
+  'I have backed up the calibration and the pipelines',
+]} />
+
+## Sources
+
+Checked in December 2026. If a screen looks different, the official page wins.
+
+- Limelight: [ChArUco calibration](https://docs.limelightvision.io/docs/docs-limelight/getting-started/performing-charuco-camera-calibration), [Limelight 4 quick start](https://docs.limelightvision.io/docs/docs-limelight/getting-started/limelight-4), [AprilTag pipelines](https://docs.limelightvision.io/docs/docs-limelight/pipeline-apriltag/apriltags), [MegaTag2](https://docs.limelightvision.io/docs/docs-limelight/pipeline-apriltag/apriltag-robot-localization-megatag2)
+- PhotonVision: [quick start](https://docs.photonvision.org/en/latest/docs/quick-start/index.html), [calibration](https://docs.photonvision.org/en/latest/docs/calibration/calibration.html), [networking](https://docs.photonvision.org/en/latest/docs/quick-start/networking.html), [MultiTag](https://docs.photonvision.org/en/latest/docs/apriltag-pipelines/multitag.html), [pose estimator](https://docs.photonvision.org/en/latest/docs/programming/photonlib/robot-pose-estimator.html)
+- Jetson setup: [Spectrum 3847](https://spectrum3847.github.io/SpectrumJetson/?mode=full)

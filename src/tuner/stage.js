@@ -11,6 +11,7 @@ import {ScenePass} from '../sim/fx.js';
 import {materials, print, rr} from '../sim/kit.js';
 import {AirPass} from './air.js';
 import {loom} from './loom.js';
+import {signalLight} from './rsl.js';
 import {FLOOR, detail, surface} from './surface.js';
 import {LED_CODES} from './data.js';
 import {ELEV, MODS} from './sim.js';
@@ -222,7 +223,7 @@ export class Stage {
     this.robot();
     this.bench();
     this.lift();
-    this.air.setLeds(this.leds.length);
+    this.air.setLeds(this.leds.map((l) => l.size || 0.2));
     this.ready = true;
     this.need = 4;
     this.sync(0);
@@ -292,6 +293,13 @@ export class Stage {
     this.part('radio', 'radio', [10.4, 0, 0.6], [0, 0, 0], R);
     this.part('pigeon', 'pigeon', [4.9, 0, -5.2], [0, 0, 0], R);
     this.part('candle', 'candle', [0, 0, -9.6], [0, 0, 0], R);
+    // Behind the battery and above the bumpers, so it can be seen from every side
+    const rsl = signalLight(this.M);
+    rsl.g.position.set(2.4, 0, 12.3);
+    rsl.g.userData.key = 'rsl';
+    this.nodes.rsl = rsl.g;
+    R.add(rsl.g);
+    this.leds.push({key: 'rsl', i: 0, m: rsl.lens, o: rsl.glow, size: 1.05, dark: '#c75a06', lit: '#d96a0a', gain: 1.5, dim: 0.5});
     loom(R, (k) => this.nodes[k], this.M);
     this.bumpers(R);
     // Addressable strip along the front rail
@@ -465,15 +473,17 @@ export class Stage {
     for (const l of this.leds) {
       const d = w.motor(l.key);
       let c = 'off';
-      if (!d) {
+      // Solid while the robot is on but disabled, blinking while it is enabled
+      if (l.key === 'rsl') c = w.ds.enabled && t % 1 > 0.5 ? 'off' : 'orange';
+      else if (!d) {
         c = l.key === 'systemcore' || l.key === 'radio' || l.key === 'pdh' ? 'green' : l.key === 'canivore' ? (l.i < 2 && t % (0.5 - l.i * 0.2) < 0.2 ? 'green' : 'off') : 'off';
         if (l.key === 'canivore' && w.canivores[0].blinkUntil > w.t) c = t % 0.1 < 0.05 ? 'orange' : 'off';
       } else c = ledAt(d.led(), l.i % 2, t, d.duty);
       if (l.c === c) continue;
       l.c = c;
       l.m.emissive.set(COLOR[c]);
-      l.m.emissiveIntensity = c === 'off' ? 0 : 2.6;
-      l.m.color.set(c === 'off' ? '#2a2f36' : '#000');
+      l.m.emissiveIntensity = c === 'off' ? 0 : (l.gain ?? 2.6);
+      l.m.color.set(c === 'off' ? l.dark || '#2a2f36' : l.lit || '#000');
       this.need = Math.max(this.need, 1);
     }
     // Only these points reach the bloom
@@ -484,7 +494,8 @@ export class Stage {
       l.o.getWorldPosition(p);
       at.position.setXYZ(i, p.x, p.y, p.z);
       k.set(COLOR[l.c]);
-      at.color.setXYZ(i, k.r * 1.5, k.g * 1.5, k.b * 1.5);
+      const g = 1.5 * (l.dim ?? 1);
+      at.color.setXYZ(i, k.r * g, k.g * g, k.b * g);
     });
     at.position.needsUpdate = at.color.needsUpdate = true;
     this.air.t = t;

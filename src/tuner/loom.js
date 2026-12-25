@@ -109,6 +109,19 @@ export function loom(root, at, M) {
   const pg = new THREE.Box3().setFromObject(at('pigeon')).getCenter(new V3()).applyMatrix4(inv),
     end = {dir: new V3(0, 0, 1), pins: [new V3(pg.x - 0.1, 0.18, pg.z + 1.0), new V3(pg.x + 0.1, 0.18, pg.z + 1.0)]};
   can(last, end, [[-6.4, -6.4], [-4.8, -7.4], [2.6, -7.2], [4.2, -6.2]]);
+  // Robot Signal Light: + to La, with a jumper from La to Lb inside, and - to N
+  const sc = at('systemcore').matrixWorld,
+    rm = inv.clone().multiply(sc),
+    up = new V3(0, 1, 0),
+    light = at('rsl'),
+    foot = light.position,
+    neck = light.userData.port;
+  pair(
+    {dir: up, pins: [0.78, 0.92].map((z) => new V3(-2.36, 0.95, z).applyMatrix4(rm))},
+    {dir: new V3(0, -1, 0), pins: [-0.12, 0.12].map((x) => new V3(foot.x + x, neck.y, foot.z))},
+    [[-5.5, -1.7, 0.6], [-6.5, 0.4], [-6.6, 3.6], [-5.9, 9.6], [-4.4, 11.6], [-0.6, 12.2], [foot.x - 0.75, foot.z + 0.2, 0.5], [foot.x - 0.42, foot.z + 0.2, 2.2], [foot.x - 0.3, foot.z + 0.1, 5.6]],
+    0.045,
+  );
   // Data
   one('blue', port('systemcore', 'systemcore', 'eth'), 0, port('radio', 'radio', 'rio'), 0, [[1.4, -1.9, 0.7], [5.4, -0.9], [7.4, 2.4], [9.2, 4.4], [10.2, 4.2]], 0.1);
   one('wblk', port('systemcore', 'systemcore', 'usb0'), 0, port('canivore', 'canivore', 'usb'), 0, [[-1.4, -1.5, 1.7], [1.2, -2.2, 0.8], [1.5, -5.3, 0.4], [2.6, -5.8, 0.4]], 0.085);

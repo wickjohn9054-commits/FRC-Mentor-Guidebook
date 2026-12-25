@@ -57,12 +57,12 @@ export class AirPass extends Pass {
       this.g,
       new THREE.ShaderMaterial({
         uniforms: {tDepth: {value: depth}, h: {value: 1}},
-        vertexShader: `attribute vec3 color; uniform sampler2D tDepth; uniform float h; varying vec3 vC;
+        vertexShader: `attribute vec3 color; attribute float size; uniform sampler2D tDepth; uniform float h; varying vec3 vC;
           void main() { vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p;
-            vec4 near = projectionMatrix * (modelViewMatrix * vec4(position, 1.0) + vec4(0.0, 0.0, 0.22, 0.0));
-            float d = texture2D(tDepth, p.xy / p.w * 0.5 + 0.5).x, size = 0.2 * projectionMatrix[1][1] * h / p.w;
-            vC = color * (near.z / near.w * 0.5 + 0.5 <= d + 1e-6 ? 1.0 : 0.0) * min(1.0, size * size * 0.35 + 0.12);
-            gl_PointSize = max(size, 1.6); }`,
+            vec4 near = projectionMatrix * (modelViewMatrix * vec4(position, 1.0) + vec4(0.0, 0.0, size * 1.1, 0.0));
+            float d = texture2D(tDepth, p.xy / p.w * 0.5 + 0.5).x, px = size * projectionMatrix[1][1] * h / p.w;
+            vC = color * (near.z / near.w * 0.5 + 0.5 <= d + 1e-6 ? 1.0 : 0.0) * min(1.0, px * px * 0.35 + 0.12);
+            gl_PointSize = max(px, 1.6); }`,
         fragmentShader: 'varying vec3 vC; void main() { vec2 q = gl_PointCoord - 0.5; if (dot(q, q) > 0.25) discard; gl_FragColor = vec4(vC, 1.0); }',
         depthTest: false,
         depthWrite: false,
@@ -73,7 +73,10 @@ export class AirPass extends Pass {
     this.dots.frustumCulled = false;
     this.scene = new THREE.Scene().add(this.dots);
   }
-  setLeds(n) {
+  // One radius per light, in inches
+  setLeds(sizes) {
+    const n = sizes.length;
+    this.g.setAttribute('size', new THREE.BufferAttribute(new Float32Array(sizes), 1));
     this.g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
     this.g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
   }

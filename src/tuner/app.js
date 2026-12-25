@@ -118,7 +118,7 @@ export function mount(host, {load, pic, fast = false, low} = {}) {
       d = k && world.get(k);
     if (d && world.online && !T.dialog && !G.busy) T.showDevice(d);
   });
-  const EXTRA = {systemcore: 'Systemcore', pdh: 'Power Distribution Hub', breaker: '120 A main breaker', radio: 'Radio', battery: '12 V battery', canivore: 'CANivore'};
+  const EXTRA = {systemcore: 'Systemcore', pdh: 'Power Distribution Hub', breaker: '120 A main breaker', radio: 'Radio', battery: '12 V battery', rsl: 'Robot Signal Light (RSL)', canivore: 'CANivore'};
   const nameOf = (k) => world.get(k)?.name || EXTRA[k] || '';
   const tags = new Map();
   function drawTags() {

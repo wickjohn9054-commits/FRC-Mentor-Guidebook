@@ -308,7 +308,7 @@ export const CHAPTERS = [
         S(`Do <b>${MOD_NAME[m]}</b> the same way: three devices, Encoder Calibration, straighten the wheel, Calibrate.`, [click('mod-' + m), pick('sw-enc', 'c' + m), pick('sw-steerm', 's' + m), pick('sw-drivem', 'd' + m), click('sw-cal'), click('h-straight'), wait(1.8), click('sc-go')], (T) => T.sw.m[m].ok, 'm' + m, {hands: 'align'}),
       ),
       S('Choose the <b>Pigeon 2</b> as the gyro, then press <b>Configuration Completed!</b>', [pick('sw-gyro', 'pigeon'), click('sw-done')], (T) => T.sw.step === 'verify', 'wheels', {why: 'This factory defaults the drivetrain devices, so save configs you need first.'}),
-      S('The tests cannot be skipped. Enable the robot, then press <b>Incomplete</b> beside Verify Steer.', [enable, click('v-steer')], (T) => T.w.ds.enabled && T.events['v-open'] === 'steer', 'top'),
+      S('The tests cannot be skipped. Enable the robot, then press <b>Incomplete</b> beside Verify Steer.', [enable, click('v-steer')], (T) => T.w.ds.enabled && T.events['v-open'] === 'steer', 'top', {why: 'The amber Robot Signal Light on the robot starts to blink. Solid means disabled. Blinking means enabled, so keep your hands clear.'}),
       S('Press <b>START</b> and watch from above. Which way do the modules turn?', [click('vt-go'), wait(3)], (T) => T.events['v-asked'] === 'steer', 'top'),
       S('They turned <b>clockwise</b>, so say so. Tuner now knows to invert the steer motors.', [click('vt-no')], (T) => T.events['v-steer'] === true, 'top'),
       S('Open <b>Verify Drive</b> and press <b>START</b>. The modules go to position 0, then the wheels roll at 10%.', [click('v-drive'), click('vt-go'), wait(4.8)], (T) => T.events['v-asked'] === 'drive', 'wheels'),

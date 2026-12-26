@@ -15,10 +15,7 @@ export async function loadVideo(source, onData, isClosed) {
   const frames = [];
   folders.set(folder, frames);
   // Only the newest two videos are kept.
-  for (const [name, list] of [...folders].slice(0, -2)) {
-    list.forEach((u) => u && URL.revokeObjectURL(u));
-    folders.delete(name);
-  }
+  for (const name of [...folders.keys()].slice(0, -2)) folders.delete(name);
   const video = document.createElement('video');
   Object.assign(video, {muted: true, preload: 'auto', playsInline: true, src: source});
   const until = (event) => new Promise((ok, no) => {
@@ -31,7 +28,7 @@ export async function loadVideo(source, onData, isClosed) {
   const scale = Math.min(1, 854 / video.videoWidth);
   canvas.width = Math.round(video.videoWidth * scale);
   canvas.height = Math.round(video.videoHeight * scale);
-  const g = canvas.getContext('2d');
+  const g = canvas.getContext('2d', {willReadFrequently: true});
   const send = (n, end) => onData({imgFolder: folder, fps: FPS, totalFrames: total, completedFrames: n, autoEndFrame: end});
   // The practice match says when auto ends; with any other video you line it up by hand.
   const ends = source === 'media/match.mp4' ? Math.round(AUTO_ENDS * FPS) : -1;
@@ -40,8 +37,8 @@ export async function loadVideo(source, onData, isClosed) {
     video.currentTime = Math.min(video.duration - 0.001, (i - 0.5) / FPS);
     await until('seeked');
     g.drawImage(video, 0, 0, canvas.width, canvas.height);
-    const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.8));
-    frames[i] = URL.createObjectURL(blob);
+    // Not toBlob: the browser puts that off while the page is busy, for seconds after a 3D lesson.
+    frames[i] = canvas.toDataURL('image/jpeg', 0.8);
     if (i % 8 === 0 || i === total) send(i, i >= ends ? ends : -1);
   }
   video.src = '';

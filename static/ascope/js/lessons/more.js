@@ -1,4 +1,4 @@
-import {$, NT, app, button, choice, choose, click, dirty, did, drag, field, fields, file, graph, has, hasAny, hub, hubWin, inside, item, kbd, keys, line, list, menu, moment, near, on, openPreferences, page, rightClick, run, stripe, style, tab, tabs, time, type, typeIs, ui, wait, waitFor, win, wins, desk, FILES} from './tools.js';
+import {$, NT, app, button, choice, choose, click, did, drag, field, fields, file, graph, has, hasAny, hub, hubWin, inside, item, kbd, keys, line, list, menu, moment, near, on, openPreferences, page, rightClick, run, stripe, style, tab, tabs, time, type, typeIs, ui, wait, waitFor, win, wins, desk, FILES} from './tools.js';
 import {CUSTOM} from '../disk.js';
 import {scanQr} from '../main.js';
 
@@ -85,7 +85,7 @@ export default [
       {
         title: 'Open your small log',
         say: `<p>Check it before you send it. Press ${kbd('Ctrl+O')} and open the file you just made. The sidebar now has only Flywheel and Power.</p>`,
-        do: () => [run(dirty), keys('Ctrl+O'), waitFor(() => !!$button('ok')), click(ui('.fd-row', {text: /only|\(1\)|Flywheel/})), click(button('ok')), waitFor(() => fields().length > 3 && fields().length < 40, 12000)],
+        do: () => [keys('Ctrl+O'), waitFor(() => !!$button('ok')), click(ui('.fd-row', {text: /only|\(1\)|Flywheel/})), click(button('ok')), waitFor(() => fields().length > 3 && fields().length < 40, 12000)],
         done: () => fields().length > 3 && fields().length < 40 && fields().every((k) => !/Drive/.test(k)),
       },
       {
@@ -163,7 +163,7 @@ public Robot() {
       {
         title: 'Bring it back',
         say: `<p>Choose <b>File</b>, <b>Import Layout…</b>, select your file and open it. This <b>replaces</b> the tabs you have now.</p>`,
-        do: () => [run(dirty), menu('File', 'Import Layout...'), waitFor(() => !!$button('ok')), click(ui('.fd-row', {text: /\.json$/})), click(button('ok')), waitFor(() => did('import-layout') && ready(), 9000), wait(800)],
+        do: () => [menu('File', 'Import Layout...'), waitFor(() => !!$button('ok')), click(ui('.fd-row', {text: /\.json$/})), click(button('ok')), waitFor(() => did('import-layout') && ready(), 9000), wait(800)],
         done: () => did('import-layout') && ready() && titles().includes('Power check') && titles().includes('Loop times'),
         after: 'All tabs are back. If you select several layout files at once, all their windows open together.',
       },
@@ -286,7 +286,7 @@ public Robot() {
       {
         title: 'Another language',
         say: `<p>AdvantageScope speaks 14 languages. Open the preferences, set <b>Language</b> to <b>Español</b> and press OK. It asks to restart: choose <b>Restart</b>.</p>`,
-        do: () => [run(dirty), ...openPreferences(), set('language', 'es-419'), ok(), waitFor(() => !!win('message')), wait(300), click(ui('.btn', {text: /Restart/})), waitFor(() => app.lang === 'es-419' && ready(), 9000), wait(500)],
+        do: () => [...openPreferences(), set('language', 'es-419'), ok(), waitFor(() => !!win('message')), wait(300), click(ui('.btn', {text: /Restart/})), waitFor(() => app.lang === 'es-419' && ready(), 9000), wait(500)],
         done: () => app.lang === 'es-419' && ready(),
       },
       {

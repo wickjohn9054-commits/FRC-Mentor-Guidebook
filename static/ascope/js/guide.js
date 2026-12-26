@@ -4,7 +4,7 @@ import {drawRing, mountDriver, play, player, spotlight, stop} from './driver.js'
 import {chapters} from './lessons.js';
 import * as main from './main.js';
 import {world} from './net.js';
-import {setScene} from './scene.js';
+import {setScene, waitUntil} from './scene.js';
 
 const {app} = main;
 const guide = document.querySelector('.guide');
@@ -57,6 +57,8 @@ export async function go(c, s, {fresh = false} = {}) {
   Object.assign(state, {c, s, ok: false, error: null});
   save();
   history.replaceState(null, '', `#${chapters[c].id}/${s + 1}`);
+  // A message from the step before would lie on top of the place the next one needs.
+  desk.root.querySelector('.desk-notes').replaceChildren();
   render();
   wait(true);
   try {
@@ -66,7 +68,10 @@ export async function go(c, s, {fresh = false} = {}) {
     for (let i = behind ? 0 : from; i < s; i++) {
       const x = chapters[c].steps[i];
       if (!x.do || (!behind && i === from && isDone(x))) continue;
-      const e = await play(x.do(), {quick: true});
+      await x.before?.();
+      let e = await play(x.do(), {quick: true});
+      // Right after a log opens, AdvantageScope can still be busy and miss a drag. Try once more.
+      if (i === 0 && x.done && job === state.job && !(await waitUntil(() => isDone(x), 1000)) && job === state.job) e = await play(x.do(), {quick: true});
       if (job !== state.job) return;
       if (e) console.warn(`Could not catch up on ${key(c, i)}: ${e.message}`);
     }
@@ -249,10 +254,14 @@ async function start() {
   }, 200);
   // A person's own mouse takes over from the demonstration.
   stage.addEventListener('pointerdown', (e) => e.isTrusted && player.active && stop(), true);
-  const m = /^#([\w-]+)(?:\/(\d+))?$/.exec(location.hash);
-  const c = chapters.findIndex((y) => y.id === (m?.[1] ?? progress.chapter));
-  const s = c < 0 ? 0 : Math.min(chapters[c].steps.length, m ? Number(m[2] ?? 1) : progress.step + 1) - 1;
-  await go(Math.max(0, c), Math.max(0, s), {fresh: true});
+  const fromLink = () => {
+    const m = /^#([\w-]+)(?:\/(\d+))?$/.exec(location.hash);
+    const c = chapters.findIndex((y) => y.id === (m?.[1] ?? progress.chapter));
+    const s = c < 0 ? 0 : Math.min(chapters[c].steps.length, m ? Number(m[2] ?? 1) : progress.step + 1) - 1;
+    return go(Math.max(0, c), Math.max(0, s), {fresh: true});
+  };
+  addEventListener('hashchange', fromLink);
+  await fromLink();
 }
 Object.assign(window, {walkthrough: {chapters, state, go, play, isDone, app, world, desk, main}});
 start().catch((e) => {

@@ -13,7 +13,7 @@ Edit the files in `static/ascope/js/lessons/`. Serve `static/` with any web serv
 | `done` | True when the student has done it, however they did it |
 | `after`, `why`, `code`, `quiz`, `controls` | Shown after, reason, robot code, question, extra buttons |
 
-Then run `npm run check:ascope -- swerve`. It needs [Playwright](https://playwright.dev). Without chapter names it tests all of them, which takes some minutes.
+Then run `npm run check:ascope -- swerve`. It needs [Playwright](https://playwright.dev). Without chapter names it tests all of them, which takes some minutes. Before a merge, also run it with `--slow` (the speed a student sees) and with `--through` (one chapter after another in the same page): each finds faults that the others miss.
 
 ## Take a newer AdvantageScope
 
@@ -32,3 +32,7 @@ For a new season's field, also change the names in `ASSETS` in `build.mjs`.
 ## Licence
 
 AdvantageScope is © 2021-2026 Littleton Robotics, BSD-3-Clause. Keep `static/ascope/app/LICENSE` and `ThirdPartyLicenses.txt`. Do not write that its authors approve of this walkthrough.
+
+## A private copy
+
+`node tools/ascope/preview.mjs <empty folder>` makes a copy that claude.ai can show as an artifact. It turns the 3D models into `.json`, because `.bin` files are not served there.

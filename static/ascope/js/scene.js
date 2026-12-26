@@ -44,7 +44,6 @@ export function tabState(type, controller, title = '', renderer = null) {
 }
 
 const ready = () => hubWin()?.log && hubWin().tabs && app.hubs[0].ready;
-let current = '';
 
 /**
  * scene: {logs: ['match'], tabs: [['LineGraph', controller, title]], selected, time, range, open: ['NT', 'NT/Drive'],
@@ -57,7 +56,7 @@ export async function setScene(scene) {
   const logs = scene.logs ?? [];
   const wanted = logs.join();
   const hub = app.hubs[0];
-  const clean = hub && !hub.closed && current === wanted && wanted && !hub.live && hub.logs === wanted;
+  const clean = hub && !hub.closed && wanted && hub.logs === wanted;
 
   // Files made in earlier chapters would confuse the lists in this one.
   resetDisk();
@@ -95,7 +94,6 @@ export async function setScene(scene) {
       await waitUntil(() => hubWin().document.getElementById('fieldList').children.length > 1);
     }
   }
-  current = wanted;
   app.hubs[0].logs = wanted;
   const w = hubWin();
   await waitUntil(() => w.tabs.saveState().tabs.length === state.tabs.tabs.length);
@@ -108,9 +106,6 @@ export async function setScene(scene) {
   await sleep(150);
   app.events.length = 0;
 }
-
-/** Called when a lesson changes what is loaded, so the next chapter starts from a fresh window. */
-export const dirty = () => (current = '?');
 
 function resetDisk() {
   const fresh = new Disk();

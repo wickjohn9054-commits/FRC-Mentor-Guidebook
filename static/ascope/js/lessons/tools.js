@@ -7,7 +7,7 @@ import {hubWin} from '../scene.js';
 
 export * from '../driver.js';
 export {desk, app, hubWin};
-export {item, line, stripe, logPath, dirty} from '../scene.js';
+export {item, line, stripe, logPath} from '../scene.js';
 export {FILES, setPower, setRobotCode, world} from '../net.js';
 
 export const NT = 'NT:';
@@ -23,6 +23,13 @@ export const near = (t, slack = 1.5) => time() !== null && Math.abs(time() - t) 
 export const range = () => sel().getTimelineRange();
 export const span = () => range()[1] - range()[0];
 export const fields = () => hubWin().log.getFieldKeys();
+let steady = {count: 0, since: 0};
+/** True once a log has loaded: for a moment, no new fields have come in. */
+export const settled = () => {
+  const count = fields().length;
+  if (count !== steady.count) steady = {count, since: performance.now()};
+  return count > 20 && performance.now() - steady.since > 350;
+};
 export const has = (list, key, test) => (list ?? []).some((s) => s.logKey === NT + key && (!test || test(s)));
 export const hasAny = (list, key, test) => (list ?? []).some((s) => s.logKey === key && (!test || test(s)));
 export const did = (name, test) => app.events.some((e) => e.name === name && (!test || test(e.data)));

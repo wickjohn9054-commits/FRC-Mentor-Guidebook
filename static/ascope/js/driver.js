@@ -104,7 +104,7 @@ function treeRow(key) {
 }
 /** A field or table in the sidebar. Opening its parents is part of getting there. */
 export const field = (key) => place(() => (hubWin()?.document ? treeRow(key)?.querySelector('.field-item-label') : null), 0.3, 0.5, {key, label: key});
-export const arrow = (key) => place(() => [...(treeRow(key)?.querySelectorAll('.field-item-icon') ?? [])].find(shown), 0.5, 0.5, {key});
+export const arrow = (key) => place(() => [...(treeRow(key)?.querySelectorAll('.field-item-icon') ?? [])].find(shown), 0.5, 0.5, {key, toggles: () => isOpen(key)});
 export const fieldValue = (key, css = '') => place(() => (css ? treeRow(key)?.querySelector('.field-value ' + css) : treeRow(key)?.querySelector('.field-value')), 0.5, 0.5, {key});
 export const isOpen = (key) => {
   const f = treeRow(key);
@@ -340,7 +340,15 @@ const input = (e, type) => e.dispatchEvent(new e.ownerDocument.defaultView.Event
 // ---------------------------------------------------------------- the vocabulary
 
 const act = (target, run, tipText) => ({target, run, tipText});
-export const click = (loc, o = {}) => act(loc, (id) => press(id, loc, o));
+export const click = (loc, o = {}) =>
+  act(loc, async (id) => {
+    // Get there first: opening the branches above is not the click itself.
+    if (loc.toggles) await goTo(id, loc, o);
+    const before = loc.toggles?.();
+    await press(id, loc, o);
+    // While a log loads, the sidebar is drawn again and can miss a click.
+    if (loc.toggles && !(await until(() => loc.toggles() !== before, 500))) await press(id, loc, o);
+  });
 export const rightClick = (loc) => act(loc, (id) => press(id, loc, {button: 2}));
 export const doubleClick = (loc) =>
   act(loc, async (id) => {
@@ -354,28 +362,37 @@ export const point = (loc, ms = 900) =>
     await goTo(id, loc);
     await sleep(player.quick ? 80 : ms);
   });
+const dragOnce = async (id, from, to, o) => {
+  await goTo(id, from, o);
+  await sleep(player.quick ? 8 : 180);
+  pointer.classList.add('down');
+  down(o);
+  try {
+    // A little nudge first: AdvantageScope waits for some movement before a drag begins.
+    const n = {x: at.x + (o.nudge?.[0] ?? 7), y: at.y + (o.nudge?.[1] ?? 5)};
+    await glide(id, n, {...o, buttons: o.button === 2 ? 2 : 1});
+    const target = to.find ? await until(to.find) : null;
+    if (to.find && !target) throw new Error('Nowhere to drop: ' + to.find);
+    if (target?.closest('.list > .item')) target.scrollIntoView({block: 'nearest'});
+    await glide(id, target ? middle(to, target) : {x: at.x + to.dx * desk.scale, y: at.y + to.dy * desk.scale}, {...o, buttons: o.button === 2 ? 2 : 1, slow: 1.3});
+    await sleep(player.quick ? 30 : 200);
+  } finally {
+    fire('pointerup', o);
+    fire('mouseup', o);
+    captured = null;
+    pointer.classList.remove('down');
+  }
+  await sleep(player.quick ? 60 : 300);
+};
 export const drag = (from, to, o = {}) =>
   act(from, async (id) => {
-    await goTo(id, from, o);
-    await sleep(player.quick ? 8 : 180);
-    pointer.classList.add('down');
-    down(o);
-    try {
-      // A little nudge first: AdvantageScope waits for some movement before a drag begins.
-      const n = {x: at.x + (o.nudge?.[0] ?? 7), y: at.y + (o.nudge?.[1] ?? 5)};
-      await glide(id, n, {...o, buttons: o.button === 2 ? 2 : 1});
-      const target = to.find ? await until(to.find) : null;
-      if (to.find && !target) throw new Error('Nowhere to drop: ' + to.find);
-      if (target?.closest('.list > .item')) target.scrollIntoView({block: 'nearest'});
-      await glide(id, target ? middle(to, target) : {x: at.x + to.dx * desk.scale, y: at.y + to.dy * desk.scale}, {...o, buttons: o.button === 2 ? 2 : 1, slow: 1.3});
-      await sleep(player.quick ? 30 : 200);
-    } finally {
-      fire('pointerup', o);
-      fire('mouseup', o);
-      captured = null;
-      pointer.classList.remove('down');
-    }
-    await sleep(player.quick ? 60 : 300);
+    const sources = () => from.key && to.find && JSON.stringify(hubWin().tabs?.saveState());
+    const before = sources();
+    await dragOnce(id, from, to, o);
+    if (!before || (await until(() => sources() !== before, 500))) return;
+    // While a log loads, the sidebar is drawn again and can let go of the field. Pick it up once more.
+    check(id);
+    await dragOnce(id, from, to, o);
   });
 /** Holds Ctrl and clicks several fields, then drags them together. */
 export const dragMany = (keys, to) =>
@@ -394,6 +411,8 @@ export const type = (loc, value, {enter = true, clear = true} = {}) =>
     for (const ch of player.quick ? [String(value)] : String(value)) {
       check(id);
       v += ch;
+      // Half a number, such as "0.", is not a value yet.
+      if (e.type === 'number' && !/\d$/.test(v)) continue;
       setValue(e, v);
       input(e, 'input');
       await sleep(player.quick ? 10 : 75);
@@ -435,6 +454,11 @@ async function choices(id, rows) {
   for (const [i, r] of rows.entries()) {
     // The type an entry already has does not open a second menu.
     if (i && !(await until(() => depth() > i, 700))) return;
+    if (i) {
+      // Straight across into the submenu first, as a careful hand does.
+      const box = [...desk.root.querySelectorAll('.menu')].at(i).getBoundingClientRect();
+      await glide(id, {x: box.left + box.width * 0.3, y: at.y});
+    }
     await press(id, {...row(r, {level: i}), label: `“${r}” in this menu: ${[...desk.root.querySelectorAll('.menu')].at(i)?.innerText.replaceAll('\n', ' | ')}`});
   }
 }

@@ -1,4 +1,4 @@
-import {$, app, arrow, button, choice, choose, click, desk, did, doubleClick, drag, dragMany, field, fields, file, graph, has, hub, hubWin, isOpen, isVisible, kbd, keys, line, list, menu, menuNamed, moment, near, on, point, range, rightClick, row, sel, span, spot, tab, tabs, time, type, typeIs, ui, wait, waitFor, wheel, win, FILES} from './tools.js';
+import {$, app, arrow, button, choice, choose, click, desk, did, doubleClick, drag, dragMany, field, fields, file, graph, has, hub, hubWin, isOpen, isVisible, kbd, keys, line, list, menu, menuNamed, moment, near, on, point, range, rightClick, row, sel, settled, span, spot, tab, tabs, time, type, typeIs, ui, wait, waitFor, wheel, win, FILES} from './tools.js';
 
 const loaded = (n = 20) => fields().length > n;
 export default [
@@ -56,7 +56,7 @@ export default [
       {
         title: 'Open a log file',
         say: `<p>Open the <b>File</b> menu and choose <b>Open Log(s)…</b>. Pick the file that ends in <code>Q14.wpilog</code>, then press <b>Open</b>.</p><p>It is our robot's log of Qualification match 14. ${kbd('Ctrl+O')} does the same as the menu. On a real computer you can also drop a file onto the window.</p>`,
-        do: () => [menu('File', 'Open Log(s)...'), click(file(FILES.match.name)), click(button('ok')), waitFor(() => loaded())],
+        do: () => [menu('File', 'Open Log(s)...'), click(file(FILES.match.name)), click(button('ok')), waitFor(() => loaded()), waitFor(settled)],
         done: () => loaded(),
         after: 'The top of the sidebar says how many fields there are and how long the log is.',
       },
@@ -239,7 +239,7 @@ export default [
         title: 'Add a second log',
         say: `<p>The match log says what the <i>code</i> knew. The motors keep their own log too. Add it: <b>File</b>, then <b>Add New Log(s)…</b>, and pick the <code>.hoot</code> file.</p>
           <p>The first time, AdvantageScope asks you to accept CTRE's licence. Tick <b>I agree</b> and press <b>OK</b>. A second message says that motors without a Pro licence log fewer signals.</p>`,
-        do: () => [menu('File', 'Add New Log(s)...'), click(file(FILES.hoot.name)), click(button('ok')), wait(400), click(ui('.msg-check input')), click(button('OK')), waitFor(() => !!win('message')), wait(500), click(button('OK')), waitFor(() => fields().some((f) => f.startsWith('/Log1')))],
+        do: () => [menu('File', 'Add New Log(s)...'), click(file(FILES.hoot.name)), click(button('ok')), wait(400), click(ui('.msg-check input')), click(button('OK')), waitFor(() => !!win('message')), wait(500), click(button('OK')), waitFor(() => fields().some((f) => f.startsWith('/Log1'))), waitFor(settled)],
         done: () => fields().some((f) => f.startsWith('/Log1')),
         after: 'The first log keeps its names. The new one is a table called Log1 at the bottom of the sidebar.',
       },
@@ -253,7 +253,7 @@ export default [
       {
         title: 'Compare two matches',
         say: `<p>Now open two match logs together. <b>File</b>, <b>Open Log(s)…</b>, click the <code>Q14</code> file, then hold ${kbd('Ctrl')} and click the <code>Q8</code> file. Press <b>Open</b>. When you open several at once, they become <b>Log0</b> and <b>Log1</b>.</p>`,
-        do: () => [menu('File', 'Open Log(s)...'), click(file(FILES.match.name)), click(file(FILES.earlier.name), {ctrl: true}), click(button('ok')), waitFor(() => fields().some((f) => f.startsWith('/Log1/NT')) && fields().some((f) => f.startsWith('/Log0/NT')))],
+        do: () => [menu('File', 'Open Log(s)...'), click(file(FILES.match.name)), click(file(FILES.earlier.name), {ctrl: true}), click(button('ok')), waitFor(() => fields().some((f) => f.startsWith('/Log1/NT')) && fields().some((f) => f.startsWith('/Log0/NT'))), waitFor(settled)],
         done: () => fields().some((f) => f.startsWith('/Log1/NT')) && fields().some((f) => f.startsWith('/Log0/NT')),
       },
       {

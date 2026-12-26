@@ -4,6 +4,7 @@
 //   npm run check:ascope                      every chapter, fast
 //   npm run check:ascope -- xr swerve         only these chapters
 //   npm run check:ascope -- --slow tour       at the speed a student sees
+//   npm run check:ascope -- --through         a third of the course in each page, one chapter after another
 //
 // Needs Playwright (npm i -g playwright, or set PLAYWRIGHT_DIR to a folder that has it).
 import fs from 'node:fs';
@@ -15,6 +16,7 @@ import {fileURLToPath} from 'node:url';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../static/ascope');
 const names = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const slow = process.argv.includes('--slow');
+const through = process.argv.includes('--through');
 const {chromium} = createRequire(path.join(process.env.PLAYWRIGHT_DIR ?? root, 'x.js'))('playwright');
 
 const TYPES = {html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', png: 'image/png', webp: 'image/webp', json: 'application/json', wasm: 'application/wasm', mp4: 'video/mp4'};
@@ -50,8 +52,9 @@ async function open(id) {
   return {page, notes};
 }
 
-async function chapter(id) {
-  const {page, notes} = await open(id);
+async function chapter(id, opened) {
+  const {page, notes} = opened ?? (await open(id));
+  if (opened) await page.evaluate((id) => walkthrough.go(walkthrough.chapters.findIndex((c) => c.id === id), 0), id);
   const lines = [];
   const count = await page.evaluate(() => walkthrough.chapters[walkthrough.state.c].steps.length);
   for (let i = 0; i < count; i++) {
@@ -76,7 +79,7 @@ async function chapter(id) {
       lines.push(`  ✗ ${id}/${i + 1} ${r.title}: ${[r.before && 'was already done', !r.after && 'not done after the demonstration', r.error, ...notes.splice(0)].filter(Boolean).join('; ')}`);
     }
   }
-  await page.close();
+  if (!opened) await page.close();
   console.log(`${lines.length ? '✗' : '✓'} ${id} (${count})`, ...lines.map((l) => '\n' + l));
 }
 
@@ -84,11 +87,14 @@ const first = await open('tour');
 const all = await first.page.evaluate(() => walkthrough.chapters.map((c) => c.id));
 await first.page.close();
 const queue = (names.length ? names : all).slice();
+const third = Math.ceil(queue.length / 3);
 await Promise.all(
-  Array.from({length: 3}, async () => {
-    while (queue.length) {
-      const id = queue.shift();
-      await chapter(id).catch((e) => ((failed += 1), console.log(`✗ ${id}: ${e.message.split('\n')[0]}`)));
+  Array.from({length: 3}, async (_, worker) => {
+    const mine = through ? queue.slice(worker * third, (worker + 1) * third) : queue;
+    const opened = through && mine.length ? await open(mine[0]) : undefined;
+    while (mine.length) {
+      const id = mine.shift();
+      await chapter(id, opened).catch((e) => ((failed += 1), console.log(`✗ ${id}: ${e.message.split('\n')[0]}`)));
     }
   })
 );

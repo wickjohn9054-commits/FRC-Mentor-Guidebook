@@ -360,7 +360,11 @@ export function openLayout(layout) {
   for (const s of layout.satellites) createSatellite({state: s});
 }
 
-export const openFiles = (win, files, merge = false) => win.send('open-files', {files, merge});
+export function openFiles(win, files, merge = false) {
+  // The next chapter can only keep this window if its logs are still the ones it started with.
+  win.logs = null;
+  win.send('open-files', {files, merge});
+}
 
 const DS_HEADER = new TextEncoder().encode('DS Log File');
 async function isDsLog(path) {
@@ -454,7 +458,11 @@ const KEYS = {ctrl: 'Ctrl+', alt: 'Alt+', shift: 'Shift+'};
 /** [label, keys, action] rows; the same table drives the menus and the keyboard. */
 function menus(win) {
   const isHub = app.hubs.includes(win);
-  const say = (name, data) => () => isHub && win.send(name, data);
+  const say = (name, data) => () => {
+    if (!isHub) return;
+    if (name === 'start-live') win.logs = null;
+    win.send(name, data);
+  };
   const connect = (where) => [
     {label: t('menu.file.default'), key: where === 'robot' ? 'Ctrl+K' : 'Ctrl+Shift+K', click: say('start-live', where)},
     '-',

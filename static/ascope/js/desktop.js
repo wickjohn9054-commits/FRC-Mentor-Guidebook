@@ -342,6 +342,7 @@ function put(menu, x, y, fromRight) {
 
 function buildMenu(items, level) {
   const menu = el('div', {class: 'menu', role: 'menu', data: {level}});
+  let waiting;
   menu.addEventListener('pointerdown', (e) => e.stopPropagation());
   for (const item of items) {
     if (item === '-') {
@@ -363,6 +364,7 @@ function buildMenu(items, level) {
       item.items && el('span', {class: 'menu-arrow'}, '›')
     );
     const sub = () => {
+      clearTimeout(waiting);
       while (open.length > level + 1) open.pop().remove();
       menu.querySelectorAll('.open').forEach((r) => r.classList.remove('open'));
       if (!item.items || item.enabled === false) return;
@@ -371,7 +373,14 @@ function buildMenu(items, level) {
       const left = menu.offsetLeft;
       put(child, left + menu.offsetWidth - 4, menu.offsetTop + row.offsetTop - menu.scrollTop - 5, left + 4);
     };
-    row.addEventListener('pointerenter', sub);
+    // As in Windows, brushing past a row on the way into an open submenu does not close it.
+    row.addEventListener('pointerenter', () => {
+      clearTimeout(waiting);
+      if (row.classList.contains('open')) return;
+      if (open.length > level + 1) waiting = setTimeout(() => menu.isConnected && sub(), 300);
+      else sub();
+    });
+    row.addEventListener('pointerleave', () => clearTimeout(waiting));
     row.addEventListener('click', () => {
       if (item.enabled === false) return;
       if (item.items) return void (row.classList.contains('open') || sub());

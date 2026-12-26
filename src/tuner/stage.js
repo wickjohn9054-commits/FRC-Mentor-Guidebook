@@ -28,6 +28,7 @@ export const VIEWS = {
   shop: [[30, 66, 142], [-4, 26, -12]],
   robot: [[-34, 38, 47], [0, 9, 0]],
   top: [[0.1, 62, 9], [0, 8, -0.5]],
+  place: [[0.1, 77, 14], [0, 8, 6]], // the robot sits high in the picture, above the controls
   devices: [[2, 36, 30], [0, 9, 0]],
   module: [[-31, 21, -31], [-9.4, 10, -9.6]],
   wheels: [[-40, 13, 26], [-3, 8, 0]],
@@ -265,16 +266,16 @@ export class Stage {
     this.s.add(R);
     R.add(this.G.chassis);
     this.mods = {};
-    // One module design, turned a quarter at each corner, as on a real chassis
     MODS.forEach((m) => {
-      const turn = {FL: 0, FR: -0.25, BR: -0.5, BL: 0.25}[m],
-        g = this.G.module.clone(true),
-        q = {turn, az: null, roll: null, spin: [], steer: []};
-      g.rotation.y = turn * TAU;
+      const g = this.G.module.clone(true),
+        q = {g, way: '', turn: 0, side: 1, az: null, roll: null, spin: [], steer: [], fix: []};
       g.traverse((o) => {
+        // Motors, encoder, wheel fork and lettering are the same part in both module versions
+        const whole = (p) => p && (/^(az|drive|steer|encoder)$/.test(p.name) || whole(p.parent));
+        if (/^(az|drive|steer|encoder)$/.test(o.name) || (o.material?.name === 'print' && !whole(o))) q.fix.push([o, o.scale.x]);
         if (o.name === 'az') q.az = o;
         if (o.name === 'roll') q.roll = o;
-        if (/^sp_/.test(o.name)) q.spin.push([o, +o.name.slice(3) / 1000]);
+        if (/^sp_/.test(o.name)) q.spin.push([o, +o.name.slice(3) / 1000, !whole(o)]);
         if (/^st_/.test(o.name)) q.steer.push([o, +o.name.slice(3) / 1000]);
       });
       R.add(g);
@@ -283,7 +284,23 @@ export class Stage {
       this.own(at('drive'), 'd' + m);
       this.own(at('steer'), 's' + m);
       this.own(at('encoder'), 'c' + m);
+      // Shown while you place the modules: the wheel from above, with a dot on the bevel gear side
+      const mark = (q.mark = new THREE.Group()),
+        flat = (geo, color, x) => {
+          const o = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({color, depthTest: false, transparent: true, fog: false, toneMapped: false}));
+          o.rotation.x = -Math.PI / 2;
+          o.position.x = x;
+          o.renderOrder = 20;
+          mark.add(o);
+        };
+      flat(new THREE.PlaneGeometry(1.9, 4.6), '#10151c', 0);
+      flat(new THREE.PlaneGeometry(1.4, 4.1), '#9be12c', 0);
+      flat(new THREE.CircleGeometry(0.62, 24), '#ffc21a', 1.45);
+      mark.position.set(m[1] === 'L' ? -12.13 : 12.13, 0.25, m[0] === 'F' ? -12.13 : 12.13);
+      mark.visible = false;
+      R.add(mark);
     });
+    this.placeModules();
     const Q = Math.PI / 2;
     this.part('battery', 'battery', [0, 0, 8.6], [0, 0, 0], R);
     this.part('pdh', 'pdh', [0, 0, 2.9], [0, -Q, 0], R);
@@ -300,7 +317,7 @@ export class Stage {
     this.nodes.rsl = rsl.g;
     R.add(rsl.g);
     this.leds.push({key: 'rsl', i: 0, m: rsl.lens, o: rsl.glow, size: 1.05, dark: '#c75a06', lit: '#d96a0a', gain: 1.5, dim: 0.5});
-    loom(R, (k) => this.nodes[k], this.M);
+    this.wires = loom(R, (k) => this.nodes[k], this.M);
     this.bumpers(R);
     // Addressable strip along the front rail
     const n = 20;
@@ -314,6 +331,25 @@ export class Stage {
     const tape = new THREE.Mesh(new THREE.BoxGeometry(18.4, 0.03, 0.42), this.M.white);
     tape.position.set(0, 2.03, -14.0);
     R.add(tape);
+  }
+  // The MK4n comes in two mirrored versions, A and B. Neighbouring corners use different ones, so the motors of a
+  // pair can both sit along the sides, or both along the front and back. Returns true when something moved
+  placeModules() {
+    let moved = false;
+    for (const m of MODS) {
+      const q = this.mods[m],
+        way = this.world.place.way[m];
+      if (q.way === way) continue;
+      moved = true;
+      q.way = way;
+      const [turn, side] = (way === 'side' ? {FL: [0, 1], FR: [0, -1], BL: [0.5, -1], BR: [0.5, 1]} : {FL: [0.25, -1], FR: [-0.25, 1], BL: [0.25, 1], BR: [-0.25, -1]})[m];
+      q.turn = turn;
+      q.side = side;
+      q.g.rotation.y = turn * TAU;
+      q.g.scale.x = side;
+      for (const [o, sx] of q.fix) o.scale.x = sx * side;
+    }
+    return moved;
   }
   // Pool noodles in worn fabric, with the team number the rules ask for on every side
   bumpers(R) {
@@ -414,14 +450,23 @@ export class Stage {
     const w = this.world,
       sw = w.swerve;
     this.t += dt;
+    if (this.placeModules()) {
+      // The motors moved, so their wires have to follow
+      this.wires.traverse((o) => o.geometry?.dispose());
+      this.wires.removeFromParent();
+      this.wires = loom(this.bot, (k) => this.nodes[k], this.M);
+      this.need = 4;
+    }
     for (const m of MODS) {
       const q = this.mods[m],
         a = sw.angle(m),
         roll = sw.wheel(m);
-      q.az.rotation.y = (a - q.turn) * TAU;
+      q.az.rotation.y = q.side * (a - q.turn) * TAU;
+      q.mark.rotation.y = a * TAU;
+      q.mark.visible = !!this.placing;
       q.roll.rotation.x = -roll * TAU;
-      for (const [o, r] of q.spin) o.rotation.y = -roll * TAU * r;
-      for (const [o, r] of q.steer) o.rotation.y = a * TAU * r;
+      for (const [o, r, plate] of q.spin) o.rotation.y = -roll * TAU * r * (plate ? q.side : 1);
+      for (const [o, r] of q.steer) o.rotation.y = q.side * a * TAU * r;
     }
     const tilt = w.get('pigeon').tilt,
       driving = sw.mode === 'drive',
@@ -457,7 +502,7 @@ export class Stage {
     this.stretch(this.ropes[2], new V3(0, cy + 4.3, 0.02), new V3(0, ty, tz));
     this.stretch(this.ropes[3], new V3(0, by, bz), new V3(0, cy - 4.3, 0.1));
     // Bumpers lift off when a lesson needs a clear look at the wheels
-    const want = this.bumpersOn ?? !['module', 'wheels', 'devices', 'top', 'candle', 'mFL', 'mFR', 'mBL', 'mBR'].includes(this.viewName) ? 0 : 1,
+    const want = this.bumpersOn ?? !['module', 'wheels', 'devices', 'top', 'place', 'candle', 'mFL', 'mFR', 'mBL', 'mBR'].includes(this.viewName) ? 0 : 1,
       go = Math.sign(want - this.bumpUp) * dt * 1.2;
     this.bumpUp = Math.abs(want - this.bumpUp) <= Math.abs(go) || !dt ? want : this.bumpUp + go;
     this.bump.position.y = 0.3 + ease(this.bumpUp) * 46;

@@ -74,6 +74,14 @@ const a0 = w.swerve.angle('FL'),
 run(2);
 near('Steer ratio', Math.abs((s.pos - p0) / (w.swerve.angle('FL') - a0)), SWERVE.steer, 0.2);
 
+// Module placement chosen by the person stays through a reset, and the wheels start where they were left
+const p = new World();
+check('Wheels start straight, bevel gears to the centre', ['FL', 'FR', 'BL', 'BR'].every((m) => p.swerve.aligned(m)));
+p.place.way.FL = 'front';
+p.place.angle.FL = 0.2;
+p.reset();
+check('Placement survives a reset', p.place.way.FL === 'front' && Math.abs(p.swerve.angle('FL') - 0.2) < 1e-6);
+
 // Lessons and files
 const ids = new Set();
 for (const c of CHAPTERS) {

@@ -731,6 +731,9 @@ class Swerve {
 export class World {
   constructor() {
     this.t = 0;
+    // How this person set up the modules. way: the motors sit along the side or the front/back rail.
+    // angle: each wheel in turns, starting straight with the bevel gear to the centre line. A reset keeps both
+    this.place = {way: {FL: 'side', FR: 'side', BL: 'side', BR: 'side'}, angle: {FL: 0, FR: 0.5, BL: 0, BR: 0.5}};
     this.reset();
   }
   // Back to a robot that has just been wired: one shared CAN ID, two motors on old firmware
@@ -752,7 +755,7 @@ export class World {
       s2 = 'can_s2';
     MODS.forEach((m, i) => {
       add(new Talon(this, i * 2 + 1, cv, {key: 'd' + m, name: `${MOD_NAME[m]} Drive`, plant: {kind: 'drive', J: 0.0011, fc: 0.09, fv: 0.00035}, fw: m === 'BR' ? old : LATEST}));
-      add(new Talon(this, i * 2 + 2, cv, {key: 's' + m, name: `${MOD_NAME[m]} Steer`, plant: {kind: 'steer', J: 0.00035, fc: 0.11, fv: 0.0004}, pos: -[0.13, -0.21, 0.32, -0.07][i] * SWERVE.steer}));
+      add(new Talon(this, i * 2 + 2, cv, {key: 's' + m, name: `${MOD_NAME[m]} Steer`, plant: {kind: 'steer', J: 0.00035, fc: 0.11, fv: 0.0004}, pos: -this.place.angle[m] * SWERVE.steer}));
     });
     MODS.forEach((m, i) => add(new CANcoder(this, i + 1, cv, {key: 'c' + m, name: MOD_NAME[m], mod: m, magnet: [0.2137, -0.3384, 0.0913, 0.4402][i], hw: '1.1'})));
     add(new Pigeon(this, 0, cv, {key: 'pigeon'}));

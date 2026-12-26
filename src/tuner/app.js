@@ -1,7 +1,7 @@
 // Puts the pieces on the page: 3D workshop, Tuner window, Driver Station, hands-on controls and the guide.
 import {h, icon} from './dom.js';
 import {CHAPTERS} from './lessons.js';
-import {World} from './sim.js';
+import {MODS, MOD_NAME, World} from './sim.js';
 import {Stage, VIEWS, ledAt} from './stage.js';
 import {css} from './style.js';
 import {Tuner} from './ui.js';
@@ -18,6 +18,10 @@ export function mount(host, {load, pic, fast = false, low} = {}) {
   try {
     store = JSON.parse(localStorage.getItem(KEY)) || {};
   } catch {}
+  for (const m of MODS) {
+    if (/^(side|front)$/.test(store.place?.way?.[m])) world.place.way[m] = store.place.way[m];
+    if (Number.isFinite(store.place?.angle?.[m])) world.place.angle[m] = store.place.angle[m];
+  }
   const G = {hits: {}, hitAt: 0, ch: 0, st: 0, ok: false, busy: false, auto: false, free: false, done: new Set(store.done || []), sound: false, big: false};
   const root = h('div', {c: 'txa'});
   if (!document.getElementById('txa-css')) document.head.append(h('style', {id: 'txa-css'}, css));
@@ -159,6 +163,12 @@ export function mount(host, {load, pic, fast = false, low} = {}) {
         ['bench', 'Wheel'],
         ['lift', 'Elevator'],
       ].map(([v, l]) => h('button', {c: 'vb', t: 'view-' + v, onclick: () => (stage && (stage.viewName = ''), stage?.view(v, 1.1))}, l)),
+      h('button', {c: 'vb' + (G.place ? ' on' : ''), t: 'view-place', title: 'Choose how the swerve modules sit and where each wheel points', 'aria-pressed': String(!!G.place), onclick: () => {
+        G.place = !G.place;
+        if (G.place) (stage && (stage.viewName = ''), go('place'));
+        drawHands(handsNow());
+        drawTools3();
+      }}, 'Modules'),
       h('i', {c: 'sp'}),
       b('names', icon('info', 17), 'Show part names and wire colours', G.labels, () => ((G.labels = !G.labels), drawTools3())),
       b('bumpers', icon('grid', 17), 'Bumpers on or off', stage?.bumpersOn, () => (stage && (stage.bumpersOn = stage.bumpersOn == null ? true : stage.bumpersOn ? false : undefined), drawTools3())),
@@ -181,13 +191,16 @@ export function mount(host, {load, pic, fast = false, low} = {}) {
   let handKind = null;
   const stick = [0, 0, 0],
     keys = {};
+  const handsNow = () => (G.place ? 'place' : step()?.hands || (G.free ? G.freeHands : null));
   function drawHands(kind) {
+    if (stage) stage.placing = kind === 'place';
+    root.classList.toggle('placing', kind === 'place');
     if (kind === handKind) return;
     handKind = kind;
     const b = (t, l, f) => h('button', {c: 'hb', t, onclick: f}, l),
-      rng = (t, l, max, v, f, u) => {
+      rng = (t, l, max, v, f, u, min = 0) => {
         const o = h('b', {}, v + u);
-        return h('label', {c: 'hr'}, l, h('input', {type: 'range', t, min: 0, max, step: 0.5, value: v, 'aria-label': l, oninput: (e) => (f(+e.target.value), (o.textContent = (+e.target.value).toFixed(0) + u))}), o);
+        return h('label', {c: 'hr'}, l, h('input', {type: 'range', t, min, max, step: 0.5, value: v, 'aria-label': l, oninput: (e) => (f(+e.target.value), (o.textContent = (+e.target.value).toFixed(0) + u))}), o);
       };
     const m = () => T.sw.sel;
     const set = {
@@ -204,6 +217,39 @@ export function mount(host, {load, pic, fast = false, low} = {}) {
           T.log('turned');
         }),
       ],
+      // Set up the modules: which way each one is bolted in, and where its wheel points
+      place: () => {
+        const {way, angle} = world.place,
+          k = G.placing || 'FL',
+          sw = world.swerve,
+          again = () => ((handKind = null), drawHands('place')),
+          act = (f) => () => {
+            if (sw.mode === 'drive') return T.toast('Put the robot back on its blocks first: start the chapter again.', 1);
+            f();
+            T.log('placed');
+            save();
+            again();
+          },
+          point = (m, to) => {
+            angle[m] = to - Math.round(to);
+            sw.turn(m, angle[m]);
+          },
+          all = (v) => act(() => MODS.forEach((m) => (way[m] = v))),
+          pick = (t, l, on, f) => h('button', {c: 'hb' + (on ? ' on' : ''), t, 'aria-pressed': String(on), onclick: f}, l),
+          off = angle[k] - sw.bevel(k);
+        return [
+          h('div', {c: 'hg'}, 'Motors along the', pick('pl-side', 'sides', MODS.every((m) => way[m] === 'side'), all('side')), pick('pl-front', 'front and back', MODS.every((m) => way[m] === 'front'), () => ((G.hits['pl-side'] = 1), all('front')()))),
+          h('div', {c: 'hg'}, MODS.map((m) => h('button', {c: 'hb' + (m === k ? ' on' : ''), t: 'pl-' + m, title: MOD_NAME[m], 'aria-label': MOD_NAME[m], 'aria-pressed': String(m === k), onclick: () => ((G.placing = m), again())}, m)), b('pl-turn', 'Turn ' + k + ' module', act(() => (way[k] = way[k] === 'side' ? 'front' : 'side')))),
+          rng('pl-angle', k + ' wheel', 180, Math.round((off - Math.round(off)) * 360), (v) => {
+            if (sw.mode === 'drive') return;
+            point(k, sw.bevel(k) + v / 360);
+            T.log('placed');
+            save();
+          }, '°', -180),
+          b('pl-straight', 'All wheels straight', act(() => MODS.forEach((m) => point(m, sw.bevel(m))))),
+          h('small', {}, 'Green: the wheel. Yellow dot: its bevel gear, which must face the centre.'),
+        ];
+      },
       align: () => [b('h-straight', 'Wheel straight, bevel to centre', () => world.swerve.turn(m(), world.swerve.bevel(m()))), b('h-flip', 'Wheel straight, bevel facing out', () => world.swerve.turn(m(), world.swerve.bevel(m()) + 0.5))],
       drive: () => {
         if (world.swerve.mode !== 'drive')
@@ -290,7 +336,7 @@ export function mount(host, {load, pic, fast = false, low} = {}) {
     step = () => (G.free ? null : chapter().steps[G.st]);
   const save = () => {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ch: G.ch, st: G.st, done: [...G.done]}));
+      localStorage.setItem(KEY, JSON.stringify({ch: G.ch, st: G.st, done: [...G.done], place: world.place}));
     } catch {}
   };
   function open(ch, st = 0) {
@@ -310,6 +356,7 @@ export function mount(host, {load, pic, fast = false, low} = {}) {
   function enter(i) {
     G.st = i;
     G.ok = false;
+    if (G.place) ((G.place = false), drawTools3());
     T.events = {};
     G.hits = {};
     T.shots0 = world.shots || 0;
@@ -318,7 +365,7 @@ export function mount(host, {load, pic, fast = false, low} = {}) {
       go(s.view);
       if (s.scroll) setTimeout(() => find(s.scroll)?.scrollIntoView?.({block: 'nearest', behavior: 'smooth'}), 60);
     }
-    drawHands(s?.hands || (G.free ? G.freeHands : null));
+    drawHands(handsNow());
     drawGuide();
     save();
   }
@@ -573,7 +620,7 @@ export function mount(host, {load, pic, fast = false, low} = {}) {
       }
       if (quick) advance(0.05);
       else await sleep(200);
-      drawHands(step()?.hands || (G.free ? G.freeHands : null));
+      drawHands(handsNow());
     }
   }
   async function show() {
@@ -754,7 +801,7 @@ export function mount(host, {load, pic, fast = false, low} = {}) {
       T.tick();
       check();
       drawDs();
-      drawHands(step()?.hands || (G.free ? G.freeHands : null));
+      drawHands(handsNow());
       drawRing();
       hum();
     }

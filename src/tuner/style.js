@@ -23,6 +23,9 @@ export const css = `
 .txa .hands.off{display:none}
 .txa .hl{display:flex;gap:5px;align-items:center;font-weight:700;color:#ffd48a}
 .txa .hb{padding:6px 11px;border-radius:6px;background:#ffd48a;color:#1c1503;font-weight:650}.txa .hb.on{background:#ff9412}
+@media(max-width:560px){.txa .tools3{flex-wrap:wrap}.txa .tools3 .sp{display:none}.txa.placing .hl{display:none}}
+.txa .tools3 .vb.on{background:#ffd48a;color:#1c1503}
+.txa .hg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .txa .hr{display:flex;gap:9px;align-items:center;flex:1;min-width:220px}.txa .hr input{flex:1;accent-color:#ffd48a;min-width:80px}.txa .hr b{min-width:44px}
 .txa .pad{width:88px;height:88px;border-radius:50%;background:radial-gradient(#2c333e,#171b22);border:2px solid #ffd48a;display:grid;place-items:center;touch-action:none;cursor:grab}
 .txa .pad i{width:34px;height:34px;border-radius:50%;background:#ffd48a}
@@ -55,7 +58,7 @@ export const css = `
 .txa .cur svg{display:block;transition:transform .1s;transform-origin:3px 2px}.txa .cur.tap svg{transform:scale(.8)}
 .txa.big{grid-template-columns:62% minmax(0,1fr)}
 @media(prefers-reduced-motion:reduce){.txa .ring.on{animation:none}}
-@media(max-width:1080px){.txa,.txa.big{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;overflow:auto;height:100%;align-content:start}.txa .left{border:0;display:contents}.txa .scene{order:1;height:29vh;min-height:210px}.txa.big .scene{height:62vh}.txa .ds{order:2;padding:6px 10px}.txa .dsn{display:none}.txa .guide{height:auto;order:3;padding:9px 12px;gap:7px}.txa .guide p{font-size:15px}.txa .guide header{gap:7px;font-size:12px}.txa .right{order:4;height:auto;padding:5px}.txa .win{height:auto}.txa .tools3 .vb{padding:0 8px;font-size:12px}}
+@media(max-width:1080px){.txa,.txa.big{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;overflow:auto;height:100%;align-content:start}.txa .left{border:0;display:contents}.txa .scene{order:1;height:29vh;min-height:210px}.txa.big .scene,.txa.placing .scene{height:62vh}.txa .ds{order:2;padding:6px 10px}.txa .dsn{display:none}.txa .guide{height:auto;order:3;padding:9px 12px;gap:7px}.txa .guide p{font-size:15px}.txa .guide header{gap:7px;font-size:12px}.txa .right{order:4;height:auto;padding:5px}.txa .win{height:auto}.txa .tools3 .vb{padding:0 8px;font-size:12px}}
 
 /* The guidebook's own stylesheet also has .row, .card, .tabs, .prose tables and lists */
 .txa .row{margin:0;flex-wrap:nowrap}.txa .card{display:block;box-shadow:none;overflow:visible}.txa .tabs{overflow:visible;font-weight:inherit;color:inherit;margin:0}.txa ul,.txa ol{margin:6px 0 10px}.txa li+li{margin-top:0}.txa label{margin:0}.txa thead tr{border:0}.txa table{overflow:visible}.txa pre{box-shadow:none}.txa a{color:inherit}.txa .tx a.lk{color:#8fd0ff}

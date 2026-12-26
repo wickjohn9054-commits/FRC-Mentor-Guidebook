@@ -1,0 +1,885 @@
+diff --git a/lib/guide_bridge.dart b/lib/guide_bridge.dart
+new file mode 100644
+index 0000000..5b8bf00
+--- /dev/null
++++ b/lib/guide_bridge.dart
+@@ -0,0 +1,378 @@
++// Practice copy only, not part of Elastic: lets the FRC mentor guidebook page around this app find what is on screen,
++// press it like a mouse would, and check what a learner did.
++import 'dart:convert';
++import 'dart:js_interop';
++import 'dart:js_interop_unsafe';
++import 'dart:ui' as ui;
++
++import 'package:flutter/rendering.dart';
++import 'package:flutter/services.dart';
++
++import 'package:file_selector/file_selector.dart';
++import 'package:material_ui/material_ui.dart';
++
++import 'package:elastic_dashboard/pages/dashboard_page.dart';
++import 'package:elastic_dashboard/widgets/draggable_containers/draggable_widget_container.dart';
++import 'package:elastic_dashboard/widgets/draggable_dialog.dart';
++import 'package:elastic_dashboard/widgets/editable_tab_bar.dart';
++import 'package:elastic_dashboard/widgets/network_tree/networktables_tree.dart';
++
++@JS('elasticHost')
++external JSObject? get _host;
++
++/// Calls a function of the page around this app. Does nothing when there is none.
++JSAny? hostCall(String name, [List<Object?> args = const []]) {
++  final host = _host;
++  if (host == null || !host.has(name)) return null;
++  return host.callMethodVarArgs(
++    name.toJS,
++    args.map((a) => a?.jsify()).toList(),
++  );
++}
++
++Future<String?> _hostAnswer(String name, [List<Object?> args = const []]) async {
++  final reply = hostCall(name, args);
++  if (reply == null) return null;
++  final value = reply.isA<JSPromise>()
++      ? await (reply as JSPromise<JSAny?>).toDart
++      : reply;
++  return value.isA<JSString>() ? (value as JSString).toDart : null;
++}
++
++/// Stands in for the system "Save as" window.
++Future<FileSaveLocation?> guideSaveLocation(String name) async {
++  final path = await _hostAnswer('askSave', [name]);
++  return path == null ? null : FileSaveLocation(path);
++}
++
++Future<void> guideSaveFile(String path, String text) async =>
++    hostCall('saveFile', [path, text]);
++
++/// Stands in for the system "Open" window.
++Future<XFile?> guideOpenFile() async {
++  final text = await _hostAnswer('askOpen');
++  if (text == null) return null;
++  return XFile.fromData(utf8.encode(text), name: 'elastic-layout.json');
++}
++
++class _Node {
++  final Element element;
++  final Map<String, Object?> data;
++  _Node(this.element, this.data);
++}
++
++List<_Node> _nodes = [];
++
++Rect? _rectOf(Element e) {
++  final o = e.renderObject;
++  if (o is! RenderBox || !o.attached || !o.hasSize) return null;
++  return MatrixUtils.transformRect(o.getTransformTo(null), Offset.zero & o.size);
++}
++
++String _dump() {
++  final out = <_Node>[];
++  int add(Element e, String kind, int parent, [Map<String, Object?>? more]) {
++    final r = _rectOf(e);
++    if (r == null || r.isEmpty) return parent;
++    out.add(
++      _Node(e, {
++        'k': kind,
++        'p': parent,
++        'r': [r.left, r.top, r.width, r.height],
++        ...?more,
++      }),
++    );
++    return out.length - 1;
++  }
++
++  void visit(Element e, int p) {
++    final w = e.widget;
++    var scope = p;
++    if (w is RichText) {
++      final t = w.text.toPlainText(includePlaceholders: false);
++      if (t.trim().isNotEmpty) add(e, 'text', p, {'t': t});
++    } else if (w is EditableText) {
++      add(e, 'edit', p, {'t': w.controller.text, 'on': w.focusNode.hasFocus});
++    } else if (w is TextField) {
++      scope = add(e, 'field', p, {
++        't': w.decoration?.labelText ?? w.decoration?.hintText ?? '',
++        'v': w.controller?.text ?? '',
++      });
++    } else if (w is Switch) {
++      add(e, 'switch', p, {'v': w.value});
++    } else if (w is Slider) {
++      add(e, 'slider', p, {'v': w.value, 'lo': w.min, 'hi': w.max});
++    } else if (w is DropdownButton) {
++      scope = add(e, 'drop', p);
++    } else if (w is Tooltip) {
++      scope = add(e, 'tip', p, {'t': w.message ?? ''});
++    } else if (w is WidgetContainer) {
++      scope = add(e, 'widget', p, {'t': w.title ?? ''});
++    } else if (w is DraggableDialog) {
++      scope = p;
++    } else if (w is Dialog || w is AlertDialog) {
++      scope = add(e, 'dialog', p);
++    } else if (w is Card && p >= 0 && out[p].data['k'] == 'root') {
++      scope = add(e, 'panel', p);
++    } else if (w is TreeTile) {
++      scope = add(e, 'row', p, {'t': w.entry.node.topic});
++    } else if (w is EditableTabBar) {
++      scope = add(e, 'tabs', p);
++    } else if (w is DashboardPage) {
++      scope = add(e, 'page', p);
++    } else if (w is ButtonStyleButton || w is IconButton || w is MenuItemButton || w is SubmenuButton) {
++      scope = add(e, 'button', p, {
++        'on': w is ButtonStyleButton
++            ? w.enabled
++            : w is IconButton
++            ? w.onPressed != null
++            : w is MenuItemButton
++            ? w.onPressed != null
++            : true,
++      });
++    }
++    e.debugVisitOnstageChildren((c) => visit(c, scope));
++  }
++
++  final root = WidgetsBinding.instance.rootElement;
++  if (root != null) {
++    out.add(_Node(root, {'k': 'root', 'p': -1, 'r': [0, 0, 0, 0]}));
++    root.debugVisitOnstageChildren((c) => visit(c, 0));
++  }
++  _nodes = out;
++  return jsonEncode([for (final n in out) n.data]);
++}
++
++bool _within(RenderObject? a, RenderObject b) {
++  for (var o = a; o != null; o = o.parent) {
++    if (identical(o, b)) return true;
++  }
++  return false;
++}
++
++/// Would a press at x, y reach node i, or is something in front of it?
++bool _reaches(int i, double x, double y) {
++  if (i < 0 || i >= _nodes.length || !_nodes[i].element.mounted) return false;
++  final target = _nodes[i].element.renderObject;
++  if (target == null) return false;
++  // Scrolled out of its list?
++  for (RenderObject? o = target; o != null; o = o.parent) {
++    if (o is RenderAbstractViewport && o is RenderBox) {
++      final box = o as RenderBox;
++      if (!(Offset.zero & box.size).contains(box.globalToLocal(Offset(x, y)))) return false;
++    }
++  }
++  final view = WidgetsBinding.instance.platformDispatcher.implicitView!;
++  final hit = HitTestResult();
++  WidgetsBinding.instance.hitTestInView(hit, Offset(x, y), view.viewId);
++  final path = [
++    for (final e in hit.path)
++      if (e.target is RenderObject) e.target as RenderObject,
++  ];
++  if (path.isEmpty) return false;
++  if (_within(target, path.first)) return true;
++  if (path.any((o) => _within(o, target))) return true;
++  // Something drawn over it in the same widget (a drag handle, for example) still counts
++  var p = _nodes[i].data['p'] as int;
++  while (p > 0) {
++    final k = _nodes[p].data['k'];
++    if (k == 'dialog' || k == 'panel') return false;
++    if (k == 'widget') {
++      final box = _nodes[p].element.renderObject;
++      final around = box?.parent?.parent ?? box;
++      if (box != null && path.any((o) => _within(o, box) || _within(box, o) && _within(o, around!))) {
++        return true;
++      }
++    }
++    p = _nodes[p].data['p'] as int;
++  }
++  return false;
++}
++
++void _ensure(int i) {
++  if (i < 0 || i >= _nodes.length || !_nodes[i].element.mounted) return;
++  Scrollable.ensureVisible(
++    _nodes[i].element,
++    alignment: 0.5,
++    duration: const Duration(milliseconds: 150),
++  );
++}
++
++DashboardPageViewModel? _model() {
++  DashboardPageViewModel? found;
++  void visit(Element e) {
++    if (found != null) return;
++    final w = e.widget;
++    if (w is DashboardPage) {
++      found = w.model;
++      return;
++    }
++    e.visitChildren(visit);
++  }
++
++  WidgetsBinding.instance.rootElement?.visitChildren(visit);
++  return found;
++}
++
++String _state() {
++  final m = _model();
++  if (m == null) return 'null';
++  final view = WidgetsBinding.instance.platformDispatcher.implicitView!;
++  return jsonEncode({
++    'layout': m.toJson(),
++    'tab': m.currentTabIndex,
++    'saved': !m.hasUnsavedChanges(),
++    'connected': m.ntConnection.isNT4Connected,
++    'ds': m.ntConnection.isDSConnected,
++    'adding': m.addWidgetDialogVisible,
++    'prefs': {
++      for (final k in m.preferences.getKeys())
++        if (k != 'layout') k: m.preferences.get(k),
++    },
++    'size': [
++      view.physicalSize.width / view.devicePixelRatio,
++      view.physicalSize.height / view.devicePixelRatio,
++    ],
++  });
++}
++
++final Stopwatch _clock = Stopwatch()..start();
++bool _down = false;
++Offset _last = Offset.zero;
++bool _added = false;
++
++/// kind: move, down, up, scroll. Goes in through the same door as the browser's own mouse events.
++void _pointer(String kind, double x, double y, int buttons, double wheel) {
++  final d = WidgetsBinding.instance.platformDispatcher;
++  final view = d.implicitView!;
++  final k = view.devicePixelRatio;
++  final at = Offset(x * k, y * k);
++  ui.PointerData data(ui.PointerChange change, {ui.PointerSignalKind? signal, int b = 0}) => ui.PointerData(
++    viewId: view.viewId,
++    timeStamp: _clock.elapsed,
++    change: change,
++    kind: ui.PointerDeviceKind.mouse,
++    signalKind: signal ?? ui.PointerSignalKind.none,
++    device: 7711,
++    pointerIdentifier: _down ? 7711 : 0,
++    physicalX: at.dx,
++    physicalY: at.dy,
++    physicalDeltaX: at.dx - _last.dx,
++    physicalDeltaY: at.dy - _last.dy,
++    buttons: b,
++    scrollDeltaY: wheel * k,
++  );
++  final send = <ui.PointerData>[];
++  if (!_added) {
++    _added = true;
++    _last = at;
++    send.add(data(ui.PointerChange.add));
++  }
++  switch (kind) {
++    case 'down':
++      if (at != _last) send.add(data(ui.PointerChange.hover));
++      _last = at;
++      _down = true;
++      send.add(data(ui.PointerChange.down, b: buttons));
++    case 'up':
++      if (at != _last) send.add(data(ui.PointerChange.move, b: buttons));
++      _last = at;
++      send.add(data(ui.PointerChange.up));
++      _down = false;
++    case 'scroll':
++      send.add(data(ui.PointerChange.hover, signal: ui.PointerSignalKind.scroll));
++    case 'gone':
++      send.add(data(ui.PointerChange.remove));
++      _added = false;
++    default:
++      send.add(_down ? data(ui.PointerChange.move, b: buttons) : data(ui.PointerChange.hover));
++  }
++  _last = at;
++  d.onPointerDataPacket?.call(ui.PointerDataPacket(data: send));
++}
++
++final Map<String, (PhysicalKeyboardKey, LogicalKeyboardKey)> _keys = {
++  'Control': (PhysicalKeyboardKey.controlLeft, LogicalKeyboardKey.controlLeft),
++  'Shift': (PhysicalKeyboardKey.shiftLeft, LogicalKeyboardKey.shiftLeft),
++  'Tab': (PhysicalKeyboardKey.tab, LogicalKeyboardKey.tab),
++  'Enter': (PhysicalKeyboardKey.enter, LogicalKeyboardKey.enter),
++  'Escape': (PhysicalKeyboardKey.escape, LogicalKeyboardKey.escape),
++  'ArrowLeft': (PhysicalKeyboardKey.arrowLeft, LogicalKeyboardKey.arrowLeft),
++  'ArrowRight': (PhysicalKeyboardKey.arrowRight, LogicalKeyboardKey.arrowRight),
++  ',': (PhysicalKeyboardKey.comma, LogicalKeyboardKey.comma),
++};
++
++void _key(String name, bool down) {
++  final (p, l) =
++      _keys[name] ??
++      (
++        PhysicalKeyboardKey(
++          name.codeUnitAt(0) >= 97
++              ? 0x00070004 + name.codeUnitAt(0) - 97
++              : 0x0007001e + name.codeUnitAt(0) - 49,
++        ),
++        LogicalKeyboardKey(name.codeUnitAt(0)),
++      );
++  WidgetsBinding.instance.platformDispatcher.onKeyData?.call(
++    ui.KeyData(
++      timeStamp: _clock.elapsed,
++      type: down ? ui.KeyEventType.down : ui.KeyEventType.up,
++      physical: p.usbHidUsage,
++      logical: l.keyId,
++      character: null,
++      synthesized: true,
++    ),
++  );
++}
++
++EditableTextState? _typing() {
++  final c = FocusManager.instance.primaryFocus?.context;
++  if (c == null) return null;
++  EditableTextState? s = c.findAncestorStateOfType<EditableTextState>();
++  void visit(Element e) {
++    if (s != null) return;
++    if (e is StatefulElement && e.state is EditableTextState) {
++      s = e.state as EditableTextState;
++      return;
++    }
++    e.visitChildren(visit);
++  }
++
++  if (s == null) (c as Element).visitChildren(visit);
++  return s;
++}
++
++bool _type(String text) {
++  final s = _typing();
++  if (s == null) return false;
++  s.userUpdateTextEditingValue(
++    TextEditingValue(
++      text: text,
++      selection: TextSelection.collapsed(offset: text.length),
++    ),
++    SelectionChangedCause.keyboard,
++  );
++  return true;
++}
++
++bool _submit() {
++  final s = _typing();
++  if (s == null) return false;
++  s.performAction(TextInputAction.done);
++  return true;
++}
++
++void installGuideBridge() {
++  final o = JSObject();
++  o['nodes'] = (() => _dump()).toJS;
++  o['state'] = (() => _state()).toJS;
++  o['reaches'] = ((int i, double x, double y) => _reaches(i, x, y)).toJS;
++  o['ensure'] = ((int i) => _ensure(i)).toJS;
++  o['pointer'] = ((String k, double x, double y, int b, double w) => _pointer(k, x, y, b, w)).toJS;
++  o['key'] = ((String k, bool down) => _key(k, down)).toJS;
++  o['type'] = ((String t) => _type(t)).toJS;
++  o['submit'] = (() => _submit()).toJS;
++  o['goTab'] = ((int i) => _model()?.switchToTab(i)).toJS;
++  globalContext['elasticGuide'] = o;
++  WidgetsBinding.instance.addPostFrameCallback((_) => hostCall('ready'));
++}
+diff --git a/lib/main.dart b/lib/main.dart
+index ee45b7e..812bb41 100644
+--- a/lib/main.dart
++++ b/lib/main.dart
+@@ -21,6 +21,7 @@ import 'package:window_manager/window_manager.dart'
+ 
+ import 'package:material_ui/material_ui.dart';
+ 
++import 'package:elastic_dashboard/guide_bridge.dart';
+ import 'package:elastic_dashboard/pages/dashboard_page.dart';
+ import 'package:elastic_dashboard/services/app_distributor.dart';
+ import 'package:elastic_dashboard/services/field_images.dart';
+@@ -148,6 +149,7 @@ void main() async {
+       version: packageInfo.version,
+     ),
+   );
++  installGuideBridge();
+ }
+ 
+ Future<void> _restoreWindowPosition(
+diff --git a/lib/pages/dashboard/dashboard_page_layouts.dart b/lib/pages/dashboard/dashboard_page_layouts.dart
+index ae663d1..310df20 100644
+--- a/lib/pages/dashboard/dashboard_page_layouts.dart
++++ b/lib/pages/dashboard/dashboard_page_layouts.dart
+@@ -1,6 +1,5 @@
+ import 'dart:convert';
+ import 'dart:io';
+-import 'dart:typed_data';
+ 
+ import 'package:collection/collection.dart';
+ import 'package:dot_cast/dot_cast.dart';
+@@ -8,6 +7,7 @@ import 'package:file_selector/file_selector.dart';
+ 
+ import 'package:material_ui/material_ui.dart';
+ 
++import 'package:elastic_dashboard/guide_bridge.dart';
+ import 'package:elastic_dashboard/pages/dashboard_page.dart';
+ import 'package:elastic_dashboard/services/elastic_layout_downloader.dart';
+ import 'package:elastic_dashboard/services/hotkey_manager.dart';
+@@ -47,19 +47,9 @@ mixin DashboardPageLayouts on DashboardPageViewModel {
+ 
+   @override
+   Future<void> exportLayout() async {
+-    const XTypeGroup jsonTypeGroup = XTypeGroup(
+-      label: 'JSON (JavaScript Object Notation)',
+-      extensions: ['.json'],
+-      mimeTypes: ['application/json'],
+-      uniformTypeIdentifiers: ['public.json'],
+-    );
+-
+-    const XTypeGroup anyTypeGroup = XTypeGroup(label: 'All Files');
+-
+     logger.info('Exporting layout');
+-    final FileSaveLocation? saveLocation = await getSaveLocation(
+-      suggestedName: 'elastic-layout.json',
+-      acceptedTypeGroups: [jsonTypeGroup, anyTypeGroup],
++    final FileSaveLocation? saveLocation = await guideSaveLocation(
++      'elastic-layout.json',
+     );
+ 
+     hotKeyManager.resetKeysPressed();
+@@ -73,16 +63,8 @@ mixin DashboardPageLayouts on DashboardPageViewModel {
+     const JsonEncoder encoder = JsonEncoder.withIndent('  ');
+     String jsonString = encoder.convert(jsonData);
+ 
+-    final Uint8List fileData = utf8.encode(jsonString);
+-
+-    final XFile jsonFile = XFile.fromData(
+-      fileData,
+-      mimeType: 'application/json',
+-      name: 'elastic-layout.json',
+-    );
+-
+     logger.info('Saving layout data to ${saveLocation.path}');
+-    await jsonFile.saveTo(saveLocation.path);
++    await guideSaveFile(saveLocation.path, jsonString);
+     showInfoNotification(
+       title: 'Exported Layout',
+       message: 'Successfully exported layout to\n${saveLocation.path}',
+@@ -95,19 +77,8 @@ mixin DashboardPageLayouts on DashboardPageViewModel {
+     if (preferences.getBool(PrefKeys.layoutLocked) ?? Defaults.layoutLocked) {
+       return;
+     }
+-    const XTypeGroup jsonTypeGroup = XTypeGroup(
+-      label: 'JSON (JavaScript Object Notation)',
+-      extensions: ['.json'],
+-      mimeTypes: ['application/json'],
+-      uniformTypeIdentifiers: ['public.json'],
+-    );
+-
+-    const XTypeGroup anyTypeGroup = XTypeGroup(label: 'All Files');
+-
+     logger.info('Importing layout');
+-    final XFile? file = await openFile(
+-      acceptedTypeGroups: [jsonTypeGroup, anyTypeGroup],
+-    );
++    final XFile? file = await guideOpenFile();
+ 
+     hotKeyManager.resetKeysPressed();
+ 
+diff --git a/lib/pages/dashboard/dashboard_page_settings.dart b/lib/pages/dashboard/dashboard_page_settings.dart
+index 1f40c32..888277e 100644
+--- a/lib/pages/dashboard/dashboard_page_settings.dart
++++ b/lib/pages/dashboard/dashboard_page_settings.dart
+@@ -1,11 +1,9 @@
+-import 'dart:io';
+ 
+ import 'package:logger/logger.dart';
+-import 'package:path/path.dart' as path;
+-import 'package:url_launcher/url_launcher.dart';
+ 
+ import 'package:material_ui/material_ui.dart';
+ 
++import 'package:elastic_dashboard/guide_bridge.dart';
+ import 'package:elastic_dashboard/pages/dashboard_page.dart';
+ import 'package:elastic_dashboard/services/ip_address_util.dart';
+ import 'package:elastic_dashboard/services/log.dart';
+@@ -53,13 +51,7 @@ mixin DashboardPageSettings on DashboardPageViewModel {
+         onGridDPIChanged: changeGridDPI,
+         onAutoSubmitButtonChanged: changeAutoSubmitButton,
+         onOpenAssetsFolderPressed: () async {
+-          Uri uri = Uri.file(
+-            '${path.dirname(Platform.resolvedExecutable)}/data/flutter_assets/assets/',
+-          );
+-          if (await canLaunchUrl(uri)) {
+-            logger.info('Opening URL (assets folder): ${uri.toString()}');
+-            launchUrl(uri);
+-          }
++          hostCall('openAssets');
+         },
+       ),
+     );
+diff --git a/lib/pages/dashboard/dashboard_page_window.dart b/lib/pages/dashboard/dashboard_page_window.dart
+index 54c866f..caf6938 100644
+--- a/lib/pages/dashboard/dashboard_page_window.dart
++++ b/lib/pages/dashboard/dashboard_page_window.dart
+@@ -1,6 +1,6 @@
+ import 'dart:convert';
+ 
+-import 'package:screen_retriever/screen_retriever.dart';
++import 'package:elastic_dashboard/util/stub/screen_stub.dart';
+ import 'package:window_manager/window_manager.dart'
+     if (dart.library.js_interop) 'package:elastic_dashboard/util/stub/window_stub.dart';
+ 
+diff --git a/lib/pages/dashboard_page.dart b/lib/pages/dashboard_page.dart
+index 628fa49..d2ca4a4 100644
+--- a/lib/pages/dashboard_page.dart
++++ b/lib/pages/dashboard_page.dart
+@@ -533,7 +533,6 @@ class _DashboardPageState extends State<DashboardPage>
+     model.addListener(onModelUpdate);
+ 
+     windowManager.addListener(this);
+-    setupUnloadHandler(() => model.hasUnsavedChanges());
+     if (!isUnitTest) {
+       Future(() async => await windowManager.setPreventClose(true));
+     }
+@@ -559,7 +558,6 @@ class _DashboardPageState extends State<DashboardPage>
+   Future<void> closeWindow() async {
+     await model.saveWindowPosition();
+     await windowManager.destroy();
+-    exit(0);
+   }
+ 
+   @override
+diff --git a/lib/services/settings.dart b/lib/services/settings.dart
+index 3ff82e8..5f61ded 100644
+--- a/lib/services/settings.dart
++++ b/lib/services/settings.dart
+@@ -37,9 +37,6 @@ class Settings {
+ 
+ class Defaults {
+   static String defaultIPForPlatform() {
+-    if (kIsWeb) {
+-      return Uri.base.host;
+-    }
+     return '127.0.0.1';
+   }
+ 
+diff --git a/lib/util/stub/window_stub.dart b/lib/util/stub/window_stub.dart
+index 2a80e88..0a89262 100644
+--- a/lib/util/stub/window_stub.dart
++++ b/lib/util/stub/window_stub.dart
+@@ -8,6 +8,8 @@ import 'package:window_manager/window_manager.dart'
+ 
+ import 'package:material_ui/material_ui.dart';
+ 
++import 'package:elastic_dashboard/guide_bridge.dart';
++
+ enum TitleBarStyle { normal, hidden }
+ 
+ abstract mixin class WindowListener {
+@@ -84,7 +86,7 @@ class WindowManager {
+   Future<void> ensureInitialized() async {}
+ 
+   /// You can call this to remove the window frame (title bar, outline border, etc), which is basically everything except the Flutter view, also can call setTitleBarStyle(TitleBarStyle.normal) or setTitleBarStyle(TitleBarStyle.hidden) to restore it.
+-  Future<void> setAsFrameless() async {}
++  Future<void> setAsFrameless() async => hostCall('win', ['dock']);
+ 
+   /// Wait until ready to show.
+   Future<void> waitUntilReadyToShow([
+@@ -93,7 +95,7 @@ class WindowManager {
+   ]) async {}
+ 
+   /// Force closing the window.
+-  Future<void> destroy() async {}
++  Future<void> destroy() async => hostCall('win', ['close']);
+ 
+   /// Try to close the window.
+   Future<void> close() async {}
+@@ -128,19 +130,27 @@ class WindowManager {
+   Future<bool> isVisible() async => true;
+ 
+   /// Returns `bool` - Whether the window is maximized.
+-  Future<bool> isMaximized() async => true;
++  bool _max = true;
++
++  Future<bool> isMaximized() async => _max;
+ 
+   /// Maximizes the window. `vertically` simulates aero snap, only works on Windows
+-  Future<void> maximize({bool vertically = false}) async {}
++  Future<void> maximize({bool vertically = false}) async {
++    _max = true;
++    hostCall('win', ['maximize']);
++  }
+ 
+   /// Unmaximizes the window.
+-  Future<void> unmaximize() async {}
++  Future<void> unmaximize() async {
++    _max = false;
++    hostCall('win', ['unmaximize']);
++  }
+ 
+   /// Returns `bool` - Whether the window is minimized.
+   Future<bool> isMinimized() async => true;
+ 
+   /// Minimizes the window. On some platforms the minimized window will be shown in the Dock.
+-  Future<void> minimize() async {}
++  Future<void> minimize() async => hostCall('win', ['minimize']);
+ 
+   /// Restores the window from minimized state to its previous state.
+   Future<void> restore() async {}
+@@ -187,7 +197,7 @@ class WindowManager {
+   Future<void> center({bool animate = false}) async {}
+ 
+   /// Returns `Rect` - The bounds of the window as Object.
+-  Future<Rect> getBounds() async => Rect.fromLTWH(0, 0, 0, 0);
++  Future<Rect> getBounds() async => Offset.zero & (window.physicalSize / window.devicePixelRatio);
+ 
+   /// Resizes and moves the window to the supplied bounds.
+   Future<void> setBounds(
+@@ -286,7 +296,7 @@ class WindowManager {
+   Future<void> setTitleBarStyle(
+     TitleBarStyle titleBarStyle, {
+     bool windowButtonVisibility = true,
+-  }) async {}
++  }) async => hostCall('win', ['undock']);
+ 
+   Future<void> startDragging() async {}
+ }
+diff --git a/lib/widgets/custom_appbar.dart b/lib/widgets/custom_appbar.dart
+index 4022b77..4fce109 100644
+--- a/lib/widgets/custom_appbar.dart
++++ b/lib/widgets/custom_appbar.dart
+@@ -1,6 +1,3 @@
+-import 'package:flutter/foundation.dart';
+-
+-import 'package:titlebar_buttons/titlebar_buttons.dart';
+ import 'package:window_manager/window_manager.dart'
+     if (dart.library.js_interop) 'package:elastic_dashboard/util/stub/window_stub.dart';
+ 
+@@ -16,26 +13,19 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
+   final VoidCallback? onWindowClose;
+   final Widget leading;
+ 
+-  static const ThemeType buttonType = ThemeType.materia;
+-
+-  static const double windowButtonSize = 24;
+-
+   static double? titleSize;
+ 
+   late final Widget trailing = Row(
+     mainAxisSize: MainAxisSize.min,
+     children: [
+-      if (!kIsWeb) ...[
++      if (true) ...[
+         InkWell(
+           canRequestFocus: false,
+           onTap: () async => await windowManager.minimize(),
+-          child: const AbsorbPointer(
+-            child: DecoratedMinimizeButton(
+-              width: windowButtonSize,
+-              height: windowButtonSize,
+-              type: buttonType,
+-              onPressed: null,
+-            ),
++          child: const SizedBox(
++            width: 36,
++            height: 36,
++            child: Icon(Icons.minimize, size: 18),
+           ),
+         ),
+         InkWell(
+@@ -51,13 +41,10 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
+               windowManager.maximize();
+             }
+           },
+-          child: const AbsorbPointer(
+-            child: DecoratedMaximizeButton(
+-              width: windowButtonSize,
+-              height: windowButtonSize,
+-              type: buttonType,
+-              onPressed: null,
+-            ),
++          child: const SizedBox(
++            width: 36,
++            height: 36,
++            child: Icon(Icons.crop_square, size: 18),
+           ),
+         ),
+         InkWell(
+@@ -70,13 +57,10 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
+               onWindowClose!.call();
+             }
+           },
+-          child: const AbsorbPointer(
+-            child: DecoratedCloseButton(
+-              width: windowButtonSize,
+-              height: windowButtonSize,
+-              type: buttonType,
+-              onPressed: null,
+-            ),
++          child: const SizedBox(
++            width: 36,
++            height: 36,
++            child: Icon(Icons.close, size: 18),
+           ),
+         ),
+       ],
+diff --git a/lib/widgets/nt_widgets/multi_topic/camera_stream.dart b/lib/widgets/nt_widgets/multi_topic/camera_stream.dart
+index 125a26c..2e93cce 100644
+--- a/lib/widgets/nt_widgets/multi_topic/camera_stream.dart
++++ b/lib/widgets/nt_widgets/multi_topic/camera_stream.dart
+@@ -488,7 +488,8 @@ class CameraStreamWidget extends NTWidget {
+       model.controller?.dispose();
+       model.controller = WhepController(
+         streams: whepStreams,
+-        timeout: const Duration(milliseconds: 500),
++        // Both ends run in this page, next to a 3D scene, so allow the answer more than the usual 500 ms
++        timeout: const Duration(seconds: 3),
+       );
+     }
+ 
+diff --git a/lib/widgets/settings_dialog.dart b/lib/widgets/settings_dialog.dart
+index 44e6455..ffa81b0 100644
+--- a/lib/widgets/settings_dialog.dart
++++ b/lib/widgets/settings_dialog.dart
+@@ -1,7 +1,5 @@
+ import 'dart:async';
+-import 'dart:io';
+ 
+-import 'package:flutter/foundation.dart';
+ import 'package:flutter/services.dart';
+ 
+ import 'package:collection/collection.dart';
+@@ -142,7 +140,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
+                     child: SingleChildScrollView(
+                       child: ConstrainedBox(
+                         constraints: BoxConstraints(
+-                          maxHeight: kIsWeb ? 360 : 415,
++                          maxHeight: 415,
+                         ),
+                         child: Column(
+                           mainAxisAlignment: MainAxisAlignment.start,
+@@ -407,13 +405,11 @@ class _SettingsDialogState extends State<SettingsDialog> {
+         ),
+         Flexible(
+           flex: 3,
+-          child: kIsWeb
+-              ? _lockLayoutSwitch(context)
+-              : _resizeToDSSwitch(context),
++          child: _resizeToDSSwitch(context),
+         ),
+       ],
+     ),
+-    if (!kIsWeb) ...[
++    ...[
+       const SizedBox(height: 5),
+       Row(
+         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+@@ -608,7 +604,6 @@ Systemcore Internal - The Network Tables server displaying internal data from th
+               },
+             ),
+           ),
+-          if (!kIsWeb && !Platform.isMacOS)
+             TextButton.icon(
+               onPressed: () {
+                 widget.onOpenAssetsFolderPressed?.call();
+diff --git a/lib/widgets/whep.dart b/lib/widgets/whep.dart
+index da206c6..04a6d54 100644
+--- a/lib/widgets/whep.dart
++++ b/lib/widgets/whep.dart
+@@ -206,7 +206,7 @@ class WhepController extends CameraStreamController {
+     };
+ 
+     await completer.future.timeout(
+-      timeout,
++      const Duration(milliseconds: 500),
+       onTimeout: () {},
+     );
+     pc.onIceGatheringState = null;
+diff --git a/web/flutter_bootstrap.js b/web/flutter_bootstrap.js
+index b6a8905..4418968 100644
+--- a/web/flutter_bootstrap.js
++++ b/web/flutter_bootstrap.js
+@@ -4,5 +4,5 @@
+ {{flutter_build_config}}
+ 
+ _flutter.loader.load({
+-  config: { renderer: "canvaskit", canvasKitBaseUrl: "canvaskit/" },
++  config: { renderer: "canvaskit", canvasKitBaseUrl: "canvaskit/", canvasKitVariant: "full" },
+ });
+diff --git a/web/index.html b/web/index.html
+index 8433012..e9d179e 100644
+--- a/web/index.html
++++ b/web/index.html
+@@ -1,52 +1,31 @@
+ <!DOCTYPE html>
+-<html>
++<html lang="en">
+ <head>
+-  <meta charset="UTF-8">
+-  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+-  <meta name="description" content="A simple and modern dashboard for FRC.">
+-
+-  <!-- iOS meta tags & icons -->
+-  <meta name="mobile-web-app-capable" content="yes">
+-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+-  <meta name="apple-mobile-web-app-title" content="elastic_dashboard">
+-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+-
+-  <!-- Favicon -->
+-  <link rel="icon" type="image/png" href="favicon.png"/>
+-
+-  <title>Elastic</title>
+-  <link rel="manifest" href="manifest.json">
++  <meta charset="utf-8">
++  <title>Elastic (practice copy)</title>
++  <meta name="robots" content="noindex">
++  <style>
++    html, body { margin: 0; height: 100%; background: #101418; overflow: hidden; }
++    p { font: 16px/1.5 system-ui, sans-serif; color: #dbe2ea; padding: 24px; }
++    a { color: #8ab4ff; }
++  </style>
+ </head>
+ <body>
+-  <noscript>
+-    <p>You need to use a JavaScript-enabled browser to run Elastic.</p>
+-  </noscript>
+   <script>
+-    // This prevents default browser actions on key combinations.
+-    // See https://stackoverflow.com/a/67039463/6509751.
+-    window.addEventListener('keydown', function (event) {
+-      if (event.target == document.body) {
+-        // Prevents going back to the previous tab.
+-        if (event.key == 'Backspace') {
+-          event.preventDefault();
+-        }
+-      }
+-    
+-      if (event.metaKey || event.ctrlKey) {
+-        switch (event.key) {
+-          case '=': // Prevent zooming in.
+-          case '-': // Prevent zooming out.
+-          case 't': // Prevent creating new tab
+-          case 'w': // Prevent closing tab
+-          case 's': // Prevent saving html page
+-          case 'd': // Prevent creating a bookmark
+-          case 'tab': // Prevent tab switching
+-            event.preventDefault();
+-            break;
+-        }
+-      }
+-    });
++    // The guidebook page around this one plays the robot, the Driver Station and the laptop
++    var boot = window.parent !== window && window.parent.elasticBoot;
++    if (boot) {
++      boot(window);
++      // Shortcuts such as Ctrl+T and Ctrl+S belong to the app here, where the browser allows it
++      window.addEventListener('keydown', function (e) {
++        if ((e.ctrlKey || e.metaKey) && 'twsdok,=-'.indexOf(e.key.toLowerCase()) >= 0) e.preventDefault();
++      });
++      var s = document.createElement('script');
++      s.src = 'flutter_bootstrap.js';
++      document.body.append(s);
++    } else {
++      document.body.innerHTML = '<p>This is the practice copy of Elastic used by the <a href="../elastic-sim">Elastic walkthrough</a>. Open it from there.</p>';
++    }
+   </script>
+-  <script src="flutter_bootstrap.js" async></script>
+ </body>
+ </html>

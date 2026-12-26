@@ -65,6 +65,19 @@ public class DriveForwardAuto extends PeriodicOpMode {
 - **Elastic** for driver dashboards, **AdvantageScope** for logs, Glass and OutlineViewer for NetworkTables debugging.
 - The SystemCore web dashboard, SSH and SFTP give status, logs and file access.
 
+### Elastic with the 2027 beta
+
+The [Elastic walkthrough](/elastic-sim) teaches the dashboard click by click, with a practice robot. We compared the source of WPILib 2027.1.0 beta and Elastic 2027.0.0 beta 1 on 26 December 2026. Some parts do not match yet, so check the release notes of newer versions.
+
+| In Elastic | What happens in these betas | What to do |
+|---|---|---|
+| Address mode **Team Number** | Team numbers whose last two digits are 08 or 09 get an address such as `10.96.09.2`. Our Linux test could not find a robot at that address. Windows was not tested | Use **Driver Station** or **Custom** with `10.96.9.2` |
+| Field widget | It assumes the 2026 origin, so the robot is drawn in the wrong place | Set **Coordinate System** to **Center (WPILib 2027+)** |
+| Match information (`DSInfo`) | It looks for `MatchState/…`, which WPILib does not send yet, and shows "Unknown match 0" | Publish the match number yourself |
+| Differential drive | It reads "Speed" and WPILib sends "Velocity". Dragging the bars does nothing | Show it only, and publish the names Elastic reads |
+| Encoder, power distribution | The type name and the list of currents differ | Publish the values yourself |
+| PID controller, commands, choosers, field | Work | |
+
 <Video vimeo="1095497571" title="Package Installation Tutorial (30 s, official)" note="Installing packages such as Elastic, AdvantageScope and CANivore support on SystemCore." />
 
 ## Migration cheat sheet (2026 → 2027)

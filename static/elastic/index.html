@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Elastic (practice copy)</title>
+  <meta name="robots" content="noindex">
+  <style>
+    html, body { margin: 0; height: 100%; background: #101418; overflow: hidden; }
+    p { font: 16px/1.5 system-ui, sans-serif; color: #dbe2ea; padding: 24px; }
+    a { color: #8ab4ff; }
+  </style>
+</head>
+<body>
+  <script>
+    // The guidebook page around this one plays the robot, the Driver Station and the laptop
+    var boot = window.parent !== window && window.parent.elasticBoot;
+    if (boot) {
+      boot(window);
+      // Shortcuts such as Ctrl+T and Ctrl+S belong to the app here, where the browser allows it
+      window.addEventListener('keydown', function (e) {
+        if ((e.ctrlKey || e.metaKey) && 'twsdok,=-'.indexOf(e.key.toLowerCase()) >= 0) e.preventDefault();
+      });
+      var s = document.createElement('script');
+      s.src = 'flutter_bootstrap.js';
+      document.body.append(s);
+    } else {
+      document.body.innerHTML = '<p>This is the practice copy of Elastic used by the <a href="../elastic-sim">Elastic walkthrough</a>. Open it from there.</p>';
+    }
+  </script>
+</body>
+</html>

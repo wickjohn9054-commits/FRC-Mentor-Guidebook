@@ -19,7 +19,7 @@ The missing middle between "declare a motor" and "tune a PID loop." Know what th
 | D4 | **Current limits.** The supply limit protects the battery and breakers. The stator limit protects the motor and caps torque. Set both, and check them against logged current |
 | D5 | Voltage compensation (Phoenix 6 `VoltageOut`): why output stays repeatable as the battery drains |
 | D6 | Sensors: CANcoder, beam-break, CANrange, limit switches (to 3.3 V on SystemCore), CANdle for status. Servos on Smart I/O PWM |
-| D7 | First telemetry: `DataLogManager` and publishing to Elastic, before any logging framework |
+| D7 | First telemetry: `DataLogManager` and publishing to Elastic, before any logging framework. Practise the dashboard side in the [Elastic walkthrough](/elastic-sim) |
 
 <Analogy title="stator vs supply current">
 Think of a bike. **Supply current** is how hard you're breathing: the energy coming from the battery. **Stator current** is how hard your legs are pushing on the pedals: the torque inside the motor. On a steep hill in a low gear, your legs push hard (high stator) while your breathing stays steady (lower supply). A stalled mechanism is the extreme case: huge stator current, which is what burns motors.

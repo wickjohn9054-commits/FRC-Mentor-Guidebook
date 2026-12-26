@@ -1,5 +1,5 @@
 // Mechanisms page: the swerve project generator and the elevator generator.
-import {defaults} from './data.js';
+import {defaults, MODULE_TYPES} from './data.js';
 import {h, icon} from './dom.js';
 import {ELEV, MODS, MOD_NAME} from './sim.js';
 
@@ -34,6 +34,7 @@ export function mechPages(T) {
   function create() {
     const s = T.sw,
       o = s.o,
+      kind = MODULE_TYPES[o.type],
       num = (k, label, tip) => h('div', {c: 'fl', title: tip}, h('label', {}, label), T.input('sw-' + k, o[k], (v) => ((o[k] = v), T.log('sw-' + k), T.draw()), {num: 1, w: 120, label}));
     return h(
       'div',
@@ -46,19 +47,29 @@ export function mechPages(T) {
         num('radius', 'Wheel Radius (inches)', 'Measure the width of the wheel and divide it by 2.'),
         num('lr', 'FL to FR distance (inches)', 'Between the centres of the two front wheels.'),
         num('fb', 'FL to BL distance (inches)', 'Between the centres of the two left wheels.'),
-        h('div', {c: 'fl'}, h('label', {}, 'Module Type'), T.dd('sw-type', o.type, ['WCP_NonFlipped', 'WCP_FlippedGear', 'WCP_FlippedBelt', 'Custom'], (v) => ((o.type = v), T.draw()), {w: 170})),
-        num('drive', 'Drive Ratio (X:1)', 'Motor turns for one wheel turn.'),
-        o.type === 'Custom' ? num('steer', 'Steer Ratio (X:1)', 'Motor turns for one full turn of the module.') : '',
+        h('div', {c: 'fl'}, h('label', {}, 'Module Type'), T.dd('sw-type', o.type, [...Object.keys(MODULE_TYPES), 'Custom'], (v) => {
+          o.type = v;
+          // A listed module brings its steer ratio with it. Its drive ratio still has to be chosen
+          o.drive = 0;
+          o.steer = MODULE_TYPES[v]?.steer || 0;
+          T.log('sw-type', v);
+          T.draw();
+        }, {w: 170})),
+        kind
+          ? h('div', {c: 'fl', title: 'Motor turns for one wheel turn.'}, h('label', {}, 'Drive Ratio (X:1)'), T.dd('sw-ratio', o.drive || null, Object.entries(kind.drive).map(([n, v]) => [v, `${v} (${n})`]), (v) => ((o.drive = v), T.log('sw-ratio', v), T.draw()), {w: 170, ph: 'Select...'}))
+          : [num('drive', 'Drive Ratio (X:1)', 'Motor turns for one wheel turn.'), num('steer', 'Steer Ratio (X:1)', 'Motor turns for one full turn of the module.')],
+        kind ? h('p', {c: 'dim'}, `Steer ratio ${kind.steer}, set by the module.`) : '',
+        /^SDS/.test(o.type) && o.type !== 'SDS_MK4n' ? h('p', {c: 'warntext', t: 'sw-other'}, 'The practice robot has MK4n modules. Your numbers go into the generated code, but the 3D robot stays the same.') : '',
         h('div', {c: 'row'}, T.btn('sw-import', 'Import Project', () => (T.log('sw-import'), T.swSaved ? ((T.sw = JSON.parse(T.swSaved)), T.draw()) : T.toast('Export a project first, or pick one saved earlier.', 1))), T.btn('sw-new', 'New Project', () => {
           if (checks().some((q) => !q[1])) return T.toast('The pre-check has not passed.', 1);
-          if (!(o.radius > 0.5 && o.radius < 4 && o.lr > 5 && o.fb > 5 && o.drive > 2 && (o.type !== 'Custom' || o.steer > 2))) return T.toast('Fill in every measurement first.', 1);
+          if (!(o.radius > 0.5 && o.radius < 4 && o.lr > 5 && o.fb > 5 && o.drive > 2 && o.steer > 2)) return T.toast('Fill in every measurement first.', 1);
           s.step = 'modules';
           T.log('sw-new');
           T.view('top');
           T.draw();
         }, 'lime')),
       ),
-      h('div', {c: 'panel map'}, chassis(null)),
+      h('div', {c: 'panel map'}, kind?.pic ? h('img', {src: T.o.pic(kind.pic), alt: o.type.replace('_', ' '), c: 'typepic', draggable: false}) : '', chassis(null)),
     );
   }
   // Chassis seen from above. The live wheel angles come from the 3D robot
@@ -95,7 +106,7 @@ export function mechPages(T) {
         h('div', {c: 'panel'}, h('b', {}, 'Selected Gyro'), T.dd('sw-gyro', s.gyro, devs('Pigeon 2'), (v) => ((s.gyro = v), T.log('gyro'), T.draw()), {c: 'full', ph: 'Select…'})),
         h('div', {c: 'panel', t: 'sw-left'}, h('b', {}, 'Incomplete Modules'), left.map((n) => h('div', {}, MOD_NAME[n])), left.length ? '' : h('div', {c: 'good'}, 'None')),
       ),
-      h('div', {c: 'c2'}, h('div', {c: 'panel enc'}, h('b', {}, 'Select Encoder'), pick('enc', 'CANcoder', 'sw-enc', 'Encoder')), h('img', {src: T.o.pic('module'), alt: 'Swerve module', c: 'modpic', draggable: false}), h('div', {c: 'panel mot'}, h('b', {}, 'Select Motors'), h('small', {}, 'Turning Motor'), pick('steer', 'Talon FX', 'sw-steerm', 'Turning motor'), h('small', {}, 'Drive Motor'), pick('drive', 'Talon FX', 'sw-drivem', 'Drive motor'))),
+      h('div', {c: 'c2'}, h('div', {c: 'panel enc'}, h('b', {}, 'Select Encoder'), pick('enc', 'CANcoder', 'sw-enc', 'Encoder')), h('img', {src: T.o.pic(MODULE_TYPES[T.sw.o.type]?.pic || 'module'), alt: 'Swerve module', c: 'modpic', draggable: false}), h('div', {c: 'panel mot'}, h('b', {}, 'Select Motors'), h('small', {}, 'Turning Motor'), pick('steer', 'Talon FX', 'sw-steerm', 'Turning motor'), h('small', {}, 'Drive Motor'), pick('drive', 'Talon FX', 'sw-drivem', 'Drive motor'))),
       h(
         'div',
         {c: 'c3'},

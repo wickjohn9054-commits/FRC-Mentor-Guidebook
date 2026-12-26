@@ -297,7 +297,7 @@ export const CHAPTERS = [
       S('Put the robot on blocks so the wheels hang free. Open <b>Mechanisms</b>. The Swerve tab is first.', [click('nav-mech')], (T) => T.s.page === 'mech' && T.mechTab === 'swerve', 'robot'),
       S('The <b>Pre-Check</b> must be all green: 8 motors, 4 CANcoders, 1 Pigeon 2 and a 2027 server. Press its refresh button.', [click('sw-check')], (T) => T.events['sw-check'], 'robot'),
       S('Our wheels are 4 inches across, so type a radius of <b>2</b>. The module centres are <b>24.26</b> inches apart both ways.', [type('sw-radius', 2), type('sw-lr', SWERVE.track), type('sw-fb', SWERVE.track)], (T) => T.sw.o.radius === 2 && T.sw.o.lr === SWERVE.track && T.sw.o.fb === SWERVE.track, 'top', {why: 'Measure between the centres of the wheels, not the frame.'}),
-      S('These are SDS MK4n modules, which are not in the list, so keep <b>Custom</b>. Type the drive ratio <b>5.9028</b> and the steer ratio <b>18.75</b>.', [type('sw-drive', SWERVE.drive), type('sw-steer', SWERVE.steer)], (T) => T.sw.o.drive === SWERVE.drive && T.sw.o.steer === SWERVE.steer, 'module', {why: 'Your ratio is on the maker’s page. A wrong drive ratio makes every distance wrong.'}),
+      S('Our modules are SDS MK4n, so choose <b>SDS_MK4n</b> as the Module Type. Then choose the drive ratio <b>5.9028 (L2+)</b>. The steer ratio is filled in.', [pick('sw-type', 'SDS_MK4n'), pick('sw-ratio', SWERVE.drive)], (T) => T.sw.o.type === 'SDS_MK4n' && T.sw.o.drive === SWERVE.drive && T.sw.o.steer === SWERVE.steer, 'module', {why: 'Try the others for your own robot. If your module is not in Tuner’s list, choose Custom and type both ratios from the maker’s page.'}),
       S('Press <b>New Project</b>.', [click('sw-new')], (T) => T.sw.step === 'modules', 'top'),
       S('Now tell Tuner which device is where, starting with <b>Front Left</b>. Choose its encoder, turning motor and drive motor.', [pick('sw-enc', 'cFL'), pick('sw-steerm', 'sFL'), pick('sw-drivem', 'dFL')], (T) => T.sw.m.FL.enc === 'cFL' && T.sw.m.FL.steer === 'sFL' && T.sw.m.FL.drive === 'dFL', 'mFL'),
       S('Not sure it is the right one? Press the <b>bulb</b> beside the drive motor and watch the robot.', [click('sw-drivem-blink'), wait(1)], (T) => Object.keys(T.events).some((k) => k.startsWith('blink:')), 'mFL'),
@@ -327,7 +327,7 @@ export const CHAPTERS = [
       SET.fixed(T);
       const s = T.sw,
         w = T.w;
-      s.o = {radius: 2, lr: SWERVE.track, fb: SWERVE.track, type: 'Custom', drive: SWERVE.drive, steer: SWERVE.steer};
+      s.o = {radius: 2, lr: SWERVE.track, fb: SWERVE.track, type: 'SDS_MK4n', drive: SWERVE.drive, steer: SWERVE.steer};
       s.gyro = 'pigeon';
       for (const m of MODS) {
         // Front Right was calibrated with its bevel gear facing out

@@ -336,3 +336,16 @@ export const YEAR = 27,
   LATEST = '27.0.0.0',
   TUNER = '2027.0.0.0';
 export const FIRMWARE = {2027: ['27.0.0.0'], 2026: ['26.4.0.0', '26.3.0.0', '26.1.1.0'], 2025: ['25.4.0.0', '25.3.0.0', '25.1.0.0'], 2024: ['24.3.0.0', '24.1.0.0']};
+
+// Modules in the swerve generator: steer ratio, then each drive ratio by the maker's name for it. From the makers' pages and the
+// YAGSL reference table. CTRE's documentation shows only the WCP names, so how Tuner spells the SDS ones is a guess
+export const MODULE_TYPES = {
+  SDS_MK4: {steer: 12.8, drive: {L1: 8.1429, L2: 6.746, L3: 6.1224, L4: 5.1429}},
+  SDS_MK4i: {steer: 21.4286, drive: {L1: 8.1429, L2: 6.746, L3: 6.1224}, pic: 'mk4i'},
+  SDS_MK4n: {steer: 18.75, drive: {'L1+': 7.125, 'L2+': 5.9028, 'L3+': 5.3571}, pic: 'module'},
+  SDS_MK5i: {steer: 26, drive: {R1: 7.03, R2: 6.03, R3: 5.27}, pic: 'mk5i'},
+  SDS_MK5n: {steer: 26.0909, drive: {R1: 7.03, R2: 6.03, R3: 5.27}, pic: 'mk5n'},
+  WCP_NonFlipped: {steer: 11.3143, drive: {'X1 10T': 7.8462, 'X1 11T': 7.1329, 'X1 12T': 6.5385, 'X2 10T': 6.5571, 'X2 11T': 5.961, 'X2 12T': 5.4643, 'X3 12T': 5.1429, 'X3 13T': 4.7473, 'X3 14T': 4.4082}},
+  WCP_FlippedGear: {steer: 13.3714, drive: {'X1 10T': 8.1, 'X1 11T': 7.3636, 'X1 12T': 6.75, 'X2 10T': 6.72, 'X2 11T': 6.1091, 'X2 12T': 5.6, 'X3 10T': 5.5125, 'X3 11T': 5.0114, 'X3 12T': 4.5938}},
+};
+MODULE_TYPES.WCP_FlippedBelt = MODULE_TYPES.WCP_FlippedGear;

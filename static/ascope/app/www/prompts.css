@@ -1,0 +1,147 @@
+/*
+  Copyright (c) 2021-2026 Littleton Robotics
+  http://github.com/Mechanical-Advantage
+
+  Use of this source code is governed by a BSD
+  license that can be found in the LICENSE file
+  at the root directory of this project.
+*/
+
+html {
+  margin: 0px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+body {
+  margin: 0px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px 5px;
+  padding: 10px 8px 8px 8px;
+  box-sizing: border-box;
+  background-color: #fff;
+}
+
+:where(html.dark) {
+  body {
+    background-color: #222;
+  }
+}
+
+body.lite .hide-lite {
+  display: none;
+}
+
+table {
+  flex: 1 0 100%;
+  width: 100%;
+  padding-inline: 2px;
+  box-sizing: border-box;
+  border-spacing: 0px;
+}
+
+tr {
+  line-height: 27px;
+}
+
+td {
+  margin: 0px;
+  padding: 0px;
+}
+
+td.title {
+  white-space: nowrap;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 900;
+  height: 34px;
+}
+
+td.title > hr {
+  margin-top: 5px;
+  margin-bottom: 0px;
+}
+
+td.subtitle {
+  white-space: nowrap;
+  text-align: center;
+  font-size: 12px;
+  font-style: italic;
+  height: 20px;
+  line-height: 20px;
+  padding-bottom: 7px;
+}
+
+td.info {
+  font-size: 12px;
+  text-align: center;
+  font-style: italic;
+  line-height: 15px;
+  padding-top: 5px;
+}
+
+td.label {
+  white-space: nowrap;
+  text-align: end;
+  font-size: 14px;
+}
+
+td.input {
+  width: 100%;
+  padding-inline-start: 5px;
+}
+
+input,
+select {
+  box-sizing: border-box;
+  display: block;
+  margin: 0px;
+  width: 100%;
+}
+
+input[type="file"] {
+  text-align: center;
+}
+
+button {
+  width: 30px;
+  height: 30px;
+}
+
+#exit {
+  order: 2;
+}
+
+#confirm {
+  order: 3;
+}
+
+div.help-div {
+  order: 1;
+  height: 30px;
+  display: flex;
+  align-items: center;
+}
+
+div.help-div > a {
+  white-space: nowrap;
+}
+
+#tbaApiKey,
+#remotePath,
+#robotAddress,
+#publishFilter,
+#prefixes {
+  direction: ltr;
+}
+
+html[dir="rtl"] #tbaApiKey,
+html[dir="rtl"] #remotePath,
+html[dir="rtl"] #robotAddress,
+html[dir="rtl"] #publishFilter,
+html[dir="rtl"] #prefixes {
+  text-align: right;
+}

@@ -1,0 +1,1 @@
+try{typeof window<`u`&&window.parent!==window&&window.parent.__ascopeFrame&&window.parent.__ascopeFrame(window)}catch{}const e=`WPILOG`,t=new TextDecoder(`UTF-8`),n=new TextEncoder;export{t as n,n as r,e as t};

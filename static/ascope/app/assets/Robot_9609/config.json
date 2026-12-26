@@ -1,0 +1,128 @@
+{
+  "name": "Team 9609 2026",
+  "isFTC": false,
+  "disableSimplification": true,
+  "rotations": [
+    {
+      "axis": "z",
+      "degrees": 180
+    }
+  ],
+  "position": [
+    0,
+    0,
+    0
+  ],
+  "cameras": [
+    {
+      "name": "Limelight Front",
+      "rotations": [
+        {
+          "axis": "y",
+          "degrees": -28
+        },
+        {
+          "axis": "z",
+          "degrees": 0
+        }
+      ],
+      "position": [
+        0.314,
+        0,
+        0.401
+      ],
+      "resolution": [
+        1280,
+        960
+      ],
+      "fov": 82
+    },
+    {
+      "name": "Limelight Left",
+      "rotations": [
+        {
+          "axis": "y",
+          "degrees": -5
+        },
+        {
+          "axis": "z",
+          "degrees": 90
+        }
+      ],
+      "position": [
+        0.145,
+        0.35,
+        0.215
+      ],
+      "resolution": [
+        1280,
+        960
+      ],
+      "fov": 82
+    },
+    {
+      "name": "Limelight Right",
+      "rotations": [
+        {
+          "axis": "y",
+          "degrees": -5
+        },
+        {
+          "axis": "z",
+          "degrees": -90
+        }
+      ],
+      "position": [
+        0.145,
+        -0.35,
+        0.215
+      ],
+      "resolution": [
+        1280,
+        960
+      ],
+      "fov": 82
+    }
+  ],
+  "components": [
+    {
+      "zeroedRotations": [
+        {
+          "axis": "z",
+          "degrees": 180
+        }
+      ],
+      "zeroedPosition": [
+        0.2539,
+        0,
+        -0.1776
+      ]
+    },
+    {
+      "zeroedRotations": [
+        {
+          "axis": "z",
+          "degrees": 180
+        }
+      ],
+      "zeroedPosition": [
+        -0.267,
+        0,
+        -0.4849
+      ]
+    },
+    {
+      "zeroedRotations": [
+        {
+          "axis": "z",
+          "degrees": 180
+        }
+      ],
+      "zeroedPosition": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

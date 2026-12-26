@@ -1,0 +1,110 @@
+/*
+  Copyright (c) 2021-2026 Littleton Robotics
+  http://github.com/Mechanical-Advantage
+
+  Use of this source code is governed by a BSD
+  license that can be found in the LICENSE file
+  at the root directory of this project.
+*/
+
+:where(html.dark) {
+  body {
+    background-color: #222;
+  }
+}
+
+html {
+  margin: 0px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+body {
+  margin: 0px;
+  text-align: center;
+  user-select: text;
+  box-sizing: border-box;
+  padding: 15px;
+}
+
+h1 {
+  font-size: 40px;
+  margin: 0px 15px 15px 15px;
+  font-weight: bolder;
+}
+
+h2 {
+  font-size: 25px;
+  margin: 15px;
+  color: #012be5;
+}
+
+:where(html.dark) {
+  h2 {
+    color: #446ce3;
+  }
+}
+
+p {
+  font-size: 14px;
+}
+
+td {
+  font-size: 14px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  padding-inline-start: 5px;
+  font-style: italic;
+  text-align: start;
+}
+
+input {
+  width: 25px;
+  height: 25px;
+}
+
+span.purple {
+  color: #c566e2;
+}
+
+:where(html.dark) {
+  span.purple {
+    color: #b560cd;
+  }
+}
+
+button {
+  height: 50px;
+  width: calc(100% - 10px);
+  margin-bottom: 0px;
+  font-size: 25px;
+  color: #ffffff;
+  background-color: #012be5;
+  transition: opacity 0.2s;
+}
+
+button:disabled {
+  opacity: 0.35;
+}
+
+button:not(:disabled):hover {
+  background-color: #274cf2;
+}
+
+button:not(:disabled):active {
+  background-color: #5f7bf5;
+}
+
+:where(html.dark) {
+  button {
+    background-color: #446ce3;
+  }
+
+  button:not(:disabled):hover {
+    background-color: #2751cf;
+  }
+
+  button:not(:disabled):active {
+    background-color: #0e37b3;
+  }
+}
